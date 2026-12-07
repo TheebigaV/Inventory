@@ -65,6 +65,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('admin')->group(function () {
         Route::post('/admin/register', [AuthController::class, 'register']);
         Route::get('/users', [AuthController::class, 'users']);
+        Route::put('/users/{id}', [AuthController::class, 'updateUser']);
         Route::delete('/users/{id}', [AuthController::class, 'deleteUser']);
         Route::get('/activity-logs', [ActivityLogController::class, 'index']);
     });

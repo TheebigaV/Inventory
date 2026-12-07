@@ -43,10 +43,13 @@ export default function UsersPage() {
     e.preventDefault();
     try {
       if (editingId) {
-        await api.put(`/users/${editingId}`, formData);
+        const payload = formData.password
+          ? formData
+          : { name: formData.name, email: formData.email, role: formData.role };
+        await api.put(`/users/${editingId}`, payload);
         toast.success('User updated successfully');
       } else {
-        await api.post('/register', formData);
+        await api.post('/admin/register', formData);
         toast.success('User created successfully');
       }
       setIsModalOpen(false);

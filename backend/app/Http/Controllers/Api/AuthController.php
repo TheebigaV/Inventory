@@ -8,6 +8,7 @@ use App\Models\ActivityLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -121,6 +122,49 @@ class AuthController extends Controller
     {
         $users = User::orderBy('created_at', 'desc')->get();
         return response()->json($users);
+    }
+
+    /**
+     * Update a user (Admin only).
+     */
+    public function updateUser(Request $request, $id)
+    {
+        $user = User::findOrFail($id);
+
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
+            'role' => 'required|in:admin,staff',
+            'password' => 'nullable|string|min:8|confirmed',
+        ]);
+
+        if ($user->id === $request->user()->id && $request->role !== 'admin') {
+            return response()->json(['message' => 'Cannot remove your own admin role'], 403);
+        }
+
+        $previous = ['name' => $user->name, 'email' => $user->email, 'role' => $user->role];
+
+        $user->name = $request->name;
+        $user->email = $request->email;
+        $user->role = $request->role;
+
+        if ($request->filled('password')) {
+            $user->password = Hash::make($request->password);
+        }
+
+        $user->save();
+
+        ActivityLog::create([
+            'user_id' => $request->user()->id,
+            'action' => 'USER_UPDATED',
+            'model_type' => 'User',
+            'model_id' => $user->id,
+            'previous_value' => $previous,
+            'new_value' => ['name' => $user->name, 'email' => $user->email, 'role' => $user->role],
+            'description' => "Updated user: {$user->name}",
+        ]);
+
+        return response()->json($user);
     }
 
     /**
