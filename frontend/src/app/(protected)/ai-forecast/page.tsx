@@ -51,6 +51,32 @@ interface ModelMetric {
   status: string;
 }
 
+interface ItemForecast {
+  item_id: number;
+  item_name: string;
+  item_code: string;
+  category: string;
+  current_quantity: number;
+  forecast_daily_demand: number;
+  predicted_30d_demand: number;
+  trend_percentage: number;
+  seasonal_multiplier: number;
+  days_until_stockout: number | null;
+  recommended_reorder_quantity: number;
+  reorder_timing: string;
+  stock_status: string;
+  explanation: string;
+}
+
+interface ForecastSummary {
+  total_items: number;
+  stockout_imminent: number;
+  low_stock: number;
+  overstocked: number;
+  dead_stock: number;
+  optimal: number;
+}
+
 export default function AIForecastPage() {
   const [items, setItems] = useState<Item[]>([]);
   const [selectedItemId, setSelectedItemId] = useState<string>('');
@@ -68,11 +94,29 @@ export default function AIForecastPage() {
   const [loading, setLoading] = useState<boolean>(false);
   const [result, setResult] = useState<PredictionResult | null>(null);
   const [metrics, setMetrics] = useState<ModelMetric[]>([]);
+  const [seasonMode, setSeasonMode] = useState<string>('normal');
+  const [allForecasts, setAllForecasts] = useState<ItemForecast[]>([]);
+  const [forecastSummary, setForecastSummary] = useState<ForecastSummary | null>(null);
+  const [forecastLoading, setForecastLoading] = useState<boolean>(false);
 
   useEffect(() => {
     fetchItems();
     fetchMetrics();
+    fetchAllForecasts('normal');
   }, []);
+
+  const fetchAllForecasts = async (season: string) => {
+    setForecastLoading(true);
+    try {
+      const res = await api.get(`/ai/forecast-all?season=${season}`);
+      setAllForecasts(res.data?.forecasts || []);
+      setForecastSummary(res.data?.summary || null);
+    } catch (e) {
+      console.error('Failed to fetch all forecasts:', e);
+    } finally {
+      setForecastLoading(false);
+    }
+  };
 
   const fetchItems = async () => {
     try {
@@ -159,6 +203,121 @@ export default function AIForecastPage() {
           <h2>AI Demand Forecast & Analytics</h2>
           <p>Powered by <span className="text-emerald-400 font-semibold">{result?.model_name || 'Linear Regression'} Demand Model</span></p>
         </div>
+      </div>
+
+      {/* Proactive AI Inventory Intelligence (Historical + Seasonal) */}
+      <div className="glass-card p-6 mb-8">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 mb-4 border-b border-slate-800">
+          <div>
+            <h3 className="text-lg font-bold flex items-center gap-2">
+              <HiOutlineTrendingUp className="text-emerald-400" />
+              Proactive Stockout &amp; Reorder Intelligence
+            </h3>
+            <p className="text-xs text-slate-400 mt-1">
+              Real-time demand velocity, days-to-stockout, festive/seasonal multipliers, and AI explanations
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <label className="text-xs text-slate-400">Season / Festive Mode:</label>
+            <select
+              value={seasonMode}
+              onChange={(e) => {
+                setSeasonMode(e.target.value);
+                fetchAllForecasts(e.target.value);
+              }}
+              className="px-3 py-1.5 text-sm rounded-lg bg-slate-900 border border-slate-700 text-white"
+            >
+              <option value="normal">Normal (1.0x)</option>
+              <option value="christmas">Christmas Peak (1.45x)</option>
+              <option value="festive">Festive Season (1.40x)</option>
+              <option value="new_year">New Year (1.35x)</option>
+              <option value="winter">Winter (1.20x)</option>
+              <option value="summer">Summer (1.15x)</option>
+            </select>
+          </div>
+        </div>
+
+        {forecastSummary && (
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-4">
+            <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-center">
+              <p className="text-xs text-red-400">Stockout Imminent</p>
+              <p className="text-xl font-bold text-red-400">{forecastSummary.stockout_imminent}</p>
+            </div>
+            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-center">
+              <p className="text-xs text-amber-400">Low Stock</p>
+              <p className="text-xl font-bold text-amber-400">{forecastSummary.low_stock}</p>
+            </div>
+            <div className="p-3 rounded-xl bg-blue-500/10 border border-blue-500/20 text-center">
+              <p className="text-xs text-blue-400">Overstocked</p>
+              <p className="text-xl font-bold text-blue-400">{forecastSummary.overstocked}</p>
+            </div>
+            <div className="p-3 rounded-xl bg-slate-500/10 border border-slate-500/20 text-center">
+              <p className="text-xs text-slate-400">Dead Stock</p>
+              <p className="text-xl font-bold text-slate-300">{forecastSummary.dead_stock}</p>
+            </div>
+            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-center">
+              <p className="text-xs text-emerald-400">Optimal</p>
+              <p className="text-xl font-bold text-emerald-400">{forecastSummary.optimal}</p>
+            </div>
+          </div>
+        )}
+
+        {forecastLoading ? (
+          <p className="text-sm text-slate-400 py-6 text-center">Analyzing historical inventory trends...</p>
+        ) : allForecasts.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="border-b border-slate-800 text-xs text-slate-400 uppercase">
+                  <th className="py-2 pr-3">Item</th>
+                  <th className="py-2 pr-3">Stock</th>
+                  <th className="py-2 pr-3">Daily Demand</th>
+                  <th className="py-2 pr-3">Days Left</th>
+                  <th className="py-2 pr-3">Reorder</th>
+                  <th className="py-2 pr-3">Status</th>
+                  <th className="py-2">AI Explanation</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/60">
+                {allForecasts.slice(0, 10).map((f) => (
+                  <tr key={f.item_id}>
+                    <td className="py-2.5 pr-3 font-medium text-white">{f.item_name}</td>
+                    <td className="py-2.5 pr-3">{f.current_quantity}</td>
+                    <td className="py-2.5 pr-3">{f.forecast_daily_demand}/day</td>
+                    <td className="py-2.5 pr-3">
+                      {f.days_until_stockout !== null ? `${f.days_until_stockout}d` : '—'}
+                    </td>
+                    <td className="py-2.5 pr-3 font-semibold text-emerald-400">
+                      {f.recommended_reorder_quantity > 0
+                        ? `+${f.recommended_reorder_quantity} (${f.reorder_timing})`
+                        : f.reorder_timing}
+                    </td>
+                    <td className="py-2.5 pr-3">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                          f.stock_status === 'STOCKOUT_IMMINENT'
+                            ? 'bg-red-500/20 text-red-400'
+                            : f.stock_status === 'LOW_STOCK'
+                            ? 'bg-amber-500/20 text-amber-400'
+                            : f.stock_status === 'OVERSTOCKED'
+                            ? 'bg-blue-500/20 text-blue-400'
+                            : f.stock_status === 'DEAD_STOCK'
+                            ? 'bg-slate-600/30 text-slate-300'
+                            : 'bg-emerald-500/20 text-emerald-400'
+                        }`}
+                      >
+                        {f.stock_status}
+                      </span>
+                    </td>
+                    <td className="py-2.5 text-xs text-slate-300 max-w-md">{f.explanation}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="text-sm text-slate-400 py-4 text-center">No items found to forecast.</p>
+        )}
       </div>
 
       {/* Main Grid: Form Left, Prediction Cards Right */}

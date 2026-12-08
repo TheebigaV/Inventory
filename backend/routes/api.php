@@ -60,6 +60,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // AI Prediction & Forecasting
     Route::post('/ai/predict', [AIController::class, 'predict']);
     Route::get('/ai/metrics', [AIController::class, 'metrics']);
+    Route::get('/ai/forecast-all', [AIController::class, 'forecastAll']);
 
     // Admin-only routes
     Route::middleware('admin')->group(function () {

@@ -179,6 +179,106 @@ def predict():
         }
     })
 
+@app.route('/forecast/item', methods=['POST'])
+def forecast_item():
+    """
+    Time-series & trend-aware demand forecasting for an actual inventory item.
+    Computes daily velocity, trend, festive/seasonal multiplier, days until stockout,
+    recommended reorder quantity & timing, stock status, and explainable AI reasoning.
+    """
+    data = request.json or {}
+    item_name = data.get('name', 'Item')
+    current_qty = float(data.get('quantity', 0))
+    history = data.get('historical_out', [])  # list of daily outbound quantities (oldest -> newest)
+    season = str(data.get('season', 'normal')).lower()
+
+    seasonal_multipliers = {
+        'christmas': 1.45,
+        'festive': 1.40,
+        'new_year': 1.35,
+        'summer': 1.15,
+        'winter': 1.20,
+        'normal': 1.0,
+    }
+    multiplier = seasonal_multipliers.get(season, 1.0)
+
+    if not history or sum(history) == 0:
+        avg_daily = 0.0
+        recent_daily = 0.0
+        trend_pct = 0.0
+    else:
+        arr = [float(x) for x in history]
+        avg_daily = sum(arr) / len(arr)
+        recent_slice = arr[-7:] if len(arr) >= 7 else arr
+        prior_slice = arr[:-7] if len(arr) > 7 else arr
+        recent_daily = sum(recent_slice) / len(recent_slice)
+        prior_daily = sum(prior_slice) / len(prior_slice) if prior_slice else recent_daily
+        trend_pct = ((recent_daily - prior_daily) / prior_daily * 100.0) if prior_daily > 0 else 0.0
+
+    # Weighted velocity (60% recent 7-day trend, 40% overall average) * seasonal multiplier
+    base_velocity = (0.6 * recent_daily + 0.4 * avg_daily) if (recent_daily > 0 or avg_daily > 0) else 0.0
+    forecast_daily = round(base_velocity * multiplier, 2)
+    predicted_30d = int(round(forecast_daily * 30))
+
+    if forecast_daily <= 0.05:
+        days_until_stockout = None
+        reorder_qty = 0
+        if current_qty > 0:
+            status = 'DEAD_STOCK'
+            timing = 'No Reorder Needed'
+            explanation = (
+                f"{item_name} has {int(current_qty)} units in stock with near-zero outbound movement "
+                f"over the tracked period. Flagged as dead stock—consider promotions or clearance."
+            )
+        else:
+            status = 'DEAD_STOCK'
+            timing = 'Monitor'
+            explanation = f"{item_name} has 0 stock and no recent sales/usage history."
+    else:
+        days_until_stockout = round(current_qty / forecast_daily, 1)
+        target_stock = int(round(forecast_daily * 30 * 1.15))  # 30-day cover + 15% safety buffer
+        reorder_qty = max(0, target_stock - int(current_qty))
+
+        if days_until_stockout <= 3:
+            status = 'STOCKOUT_IMMINENT'
+            timing = 'Reorder Immediately'
+        elif days_until_stockout <= 10:
+            status = 'LOW_STOCK'
+            timing = f'Reorder within {max(1, int(days_until_stockout - 2))} days'
+        elif days_until_stockout > 60:
+            status = 'OVERSTOCKED'
+            timing = 'Hold Reordering'
+            reorder_qty = 0
+        else:
+            status = 'OPTIMAL'
+            timing = 'Monitor'
+
+        trend_text = (
+            f"up {abs(round(trend_pct, 1))}%" if trend_pct > 5
+            else (f"down {abs(round(trend_pct, 1))}%" if trend_pct < -5 else "steady")
+        )
+        season_text = f" with a {multiplier}x {season} seasonal boost" if multiplier > 1.0 else ""
+        explanation = (
+            f"{item_name} demand is {trend_text} (forecasted {forecast_daily} units/day{season_text}). "
+            f"At {int(current_qty)} units remaining, stock will last ~{days_until_stockout} days. "
+            + (f"Recommend reordering {reorder_qty} units ({timing})." if reorder_qty > 0 else f"Status: {status}.")
+        )
+
+    return jsonify({
+        'status': 'success',
+        'item_name': item_name,
+        'current_quantity': int(current_qty),
+        'forecast_daily_demand': forecast_daily,
+        'predicted_30d_demand': predicted_30d,
+        'trend_percentage': round(trend_pct, 1),
+        'seasonal_multiplier': multiplier,
+        'days_until_stockout': days_until_stockout,
+        'recommended_reorder_quantity': reorder_qty,
+        'reorder_timing': timing,
+        'stock_status': status,
+        'explanation': explanation,
+    })
+
 @app.route('/metrics', methods=['GET'])
 def metrics():
     if not model_data or 'results_table' not in model_data:

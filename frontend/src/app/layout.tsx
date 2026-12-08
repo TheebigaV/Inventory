@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
 import { Toaster } from "react-hot-toast";
+import ThemeToggle from "@/components/ThemeToggle";
 
 export const metadata: Metadata = {
   title: "InvenTrack - Inventory Management System",
@@ -54,6 +55,7 @@ export default function RootLayout({
             }}
           />
           {children}
+          <ThemeToggle />
         </AuthProvider>
       </body>
     </html>

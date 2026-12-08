@@ -7,12 +7,40 @@ use App\Models\Item;
 use App\Models\Cupboard;
 use App\Models\BorrowingLog;
 use App\Models\ActivityLog;
+use App\Models\StockTransaction;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
     public function stats()
     {
+        $now = Carbon::now();
+        $outbound7d = (int) StockTransaction::where('type', 'out')
+            ->where('created_at', '>=', $now->copy()->subDays(6)->startOfDay())
+            ->sum('quantity');
+
+        $salesTrend7d = StockTransaction::select(
+                DB::raw('DATE(created_at) as date'),
+                DB::raw('SUM(quantity) as units')
+            )
+            ->where('type', 'out')
+            ->where('created_at', '>=', $now->copy()->subDays(6)->startOfDay())
+            ->groupBy(DB::raw('DATE(created_at)'))
+            ->orderBy('date')
+            ->get();
+
+        $activeIds30d = StockTransaction::where('type', 'out')
+            ->where('created_at', '>=', $now->copy()->subDays(30))
+            ->distinct()
+            ->pluck('item_id')
+            ->toArray();
+
+        $deadStockCount = Item::where('quantity', '>', 0)
+            ->whereNotIn('id', $activeIds30d)
+            ->count();
+
         return response()->json([
             'total_items' => Item::count(),
             'total_cupboards' => Cupboard::count(),
@@ -22,6 +50,9 @@ class DashboardController extends Controller
             'items_missing' => Item::where('status', 'missing')->count(),
             'active_borrowings' => BorrowingLog::where('status', 'borrowed')->count(),
             'total_quantity' => Item::sum('quantity'),
+            'outbound_7d' => $outbound7d,
+            'dead_stock_count' => $deadStockCount,
+            'sales_trend_7d' => $salesTrend7d,
             'recent_activities' => ActivityLog::with('user')
                 ->orderBy('created_at', 'desc')
                 ->take(10)
