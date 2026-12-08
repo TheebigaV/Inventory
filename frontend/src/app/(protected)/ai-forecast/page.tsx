@@ -365,6 +365,9 @@ export default function AIForecastPage() {
                   <option value="Supplies">Supplies</option>
                   <option value="Tools">Tools</option>
                   <option value="Apparel">Apparel</option>
+                  {category && !['Electronics', 'Furniture', 'Supplies', 'Tools', 'Apparel'].includes(category) && (
+                    <option value={category}>{category}</option>
+                  )}
                   <option value="Medical">Medical</option>
                 </select>
               </div>
