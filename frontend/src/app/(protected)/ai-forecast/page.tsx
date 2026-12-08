@@ -20,6 +20,7 @@ interface Item {
   name: string;
   code: string;
   quantity: number;
+  category?: { id: number; name: string };
   place?: { name: string; cupboard?: { name: string } };
 }
 
@@ -143,6 +144,9 @@ export default function AIForecastPage() {
     const item = items.find((i) => i.id.toString() === id);
     if (item) {
       setInventoryLevel(item.quantity);
+      if (item.category?.name) {
+        setCategory(item.category.name);
+      }
     }
   };
 
