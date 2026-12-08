@@ -264,6 +264,10 @@ def forecast_item():
             + (f"Recommend reordering {reorder_qty} units ({timing})." if reorder_qty > 0 else f"Status: {status}.")
         )
 
+    active_days = sum(1 for x in history if float(x) > 0) if history else 0
+    confidence_score = min(98, 45 + active_days * 5) if active_days > 0 else 40
+    confidence_label = 'High' if confidence_score >= 80 else ('Medium' if confidence_score >= 60 else 'Low')
+
     return jsonify({
         'status': 'success',
         'item_name': item_name,
@@ -276,6 +280,8 @@ def forecast_item():
         'recommended_reorder_quantity': reorder_qty,
         'reorder_timing': timing,
         'stock_status': status,
+        'confidence_score': confidence_score,
+        'confidence_label': confidence_label,
         'explanation': explanation,
     })
 

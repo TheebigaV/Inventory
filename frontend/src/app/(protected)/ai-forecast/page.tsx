@@ -66,6 +66,8 @@ interface ItemForecast {
   recommended_reorder_quantity: number;
   reorder_timing: string;
   stock_status: string;
+  confidence_score?: number;
+  confidence_label?: string;
   explanation: string;
 }
 
@@ -99,6 +101,55 @@ export default function AIForecastPage() {
   const [allForecasts, setAllForecasts] = useState<ItemForecast[]>([]);
   const [forecastSummary, setForecastSummary] = useState<ForecastSummary | null>(null);
   const [forecastLoading, setForecastLoading] = useState<boolean>(false);
+  const [reorderingId, setReorderingId] = useState<number | null>(null);
+
+  const handleApplyReorder = async (itemId: number, qty: number, itemName: string) => {
+    setReorderingId(itemId);
+    try {
+      await api.post('/stock-transactions', {
+        item_id: itemId,
+        type: 'in',
+        quantity: qty,
+        reason: `AI Reorder Recommendation for ${itemName}`,
+      });
+      await Promise.all([fetchAllForecasts(seasonMode), fetchItems()]);
+    } catch (e) {
+      console.error('Failed to apply AI reorder:', e);
+    } finally {
+      setReorderingId(null);
+    }
+  };
+
+  const applyPreset = (preset: 'christmas' | 'normal' | 'high_price') => {
+    if (preset === 'christmas') {
+      setCategory('Electronics');
+      setRegion('North');
+      setInventoryLevel(20);
+      setPrice(49.99);
+      setDiscount(20);
+      setSeasonality('Winter');
+      setWeatherCondition('Snowy');
+      setHolidayPromotion('Christmas');
+    } else if (preset === 'normal') {
+      setCategory('Supplies');
+      setRegion('East');
+      setInventoryLevel(50);
+      setPrice(25.0);
+      setDiscount(0);
+      setSeasonality('Spring');
+      setWeatherCondition('Sunny');
+      setHolidayPromotion('None');
+    } else {
+      setCategory('Electronics');
+      setRegion('West');
+      setInventoryLevel(35);
+      setPrice(149.99);
+      setDiscount(0);
+      setSeasonality('Summer');
+      setWeatherCondition('Sunny');
+      setHolidayPromotion('None');
+    }
+  };
 
   useEffect(() => {
     fetchItems();
@@ -209,6 +260,26 @@ export default function AIForecastPage() {
         </div>
       </div>
 
+      {/* AI Executive Summary Banner */}
+      {forecastSummary && (
+        <div className="mb-6 p-4 rounded-2xl bg-gradient-to-r from-emerald-500/15 via-cyan-500/10 to-violet-500/15 border border-emerald-500/30 flex items-start gap-3">
+          <HiOutlineSparkles className="w-6 h-6 text-emerald-400 shrink-0 mt-0.5" />
+          <div className="text-sm">
+            <p className="font-semibold text-white">AI Executive Insight</p>
+            <p className="text-slate-300 mt-0.5">
+              {forecastSummary.stockout_imminent + forecastSummary.low_stock} item(s) need restocking soon
+              {seasonMode !== 'normal' ? ` (${seasonMode} seasonal boost active)` : ''}.{' '}
+              {forecastSummary.dead_stock > 0
+                ? `${forecastSummary.dead_stock} dead-stock item(s) detected—consider clearance promotions. `
+                : ''}
+              {forecastSummary.overstocked > 0
+                ? `${forecastSummary.overstocked} item(s) are currently overstocked.`
+                : ''}
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Proactive AI Inventory Intelligence (Historical + Seasonal) */}
       <div className="glass-card p-6 mb-8">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 mb-4 border-b border-slate-800">
@@ -279,6 +350,7 @@ export default function AIForecastPage() {
                   <th className="py-2 pr-3">Days Left</th>
                   <th className="py-2 pr-3">Reorder</th>
                   <th className="py-2 pr-3">Status</th>
+                  <th className="py-2 pr-3">Confidence</th>
                   <th className="py-2">AI Explanation</th>
                 </tr>
               </thead>
@@ -292,9 +364,23 @@ export default function AIForecastPage() {
                       {f.days_until_stockout !== null ? `${f.days_until_stockout}d` : '—'}
                     </td>
                     <td className="py-2.5 pr-3 font-semibold text-emerald-400">
-                      {f.recommended_reorder_quantity > 0
-                        ? `+${f.recommended_reorder_quantity} (${f.reorder_timing})`
-                        : f.reorder_timing}
+                      <div className="flex flex-col gap-1">
+                        <span>
+                          {f.recommended_reorder_quantity > 0
+                            ? `+${f.recommended_reorder_quantity} (${f.reorder_timing})`
+                            : f.reorder_timing}
+                        </span>
+                        {f.recommended_reorder_quantity > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => handleApplyReorder(f.item_id, f.recommended_reorder_quantity, f.item_name)}
+                            disabled={reorderingId === f.item_id}
+                            className="px-2 py-1 text-xs rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium w-fit disabled:opacity-50"
+                          >
+                            {reorderingId === f.item_id ? 'Applying...' : 'Apply AI Reorder'}
+                          </button>
+                        )}
+                      </div>
                     </td>
                     <td className="py-2.5 pr-3">
                       <span
@@ -313,6 +399,11 @@ export default function AIForecastPage() {
                         {f.stock_status}
                       </span>
                     </td>
+                    <td className="py-2.5 pr-3">
+                      <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-cyan-500/20 text-cyan-400">
+                        {f.confidence_score ?? 75}% ({f.confidence_label ?? 'Medium'})
+                      </span>
+                    </td>
                     <td className="py-2.5 text-xs text-slate-300 max-w-md">{f.explanation}</td>
                   </tr>
                 ))}
@@ -321,6 +412,41 @@ export default function AIForecastPage() {
           </div>
         ) : (
           <p className="text-sm text-slate-400 py-4 text-center">No items found to forecast.</p>
+        )}
+
+        {/* Visual Comparison Chart: Current Stock vs Predicted 30-Day Demand */}
+        {allForecasts.length > 0 && (
+          <div className="mt-6 pt-5 border-t border-slate-800">
+            <h4 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
+              <HiOutlineChartBar className="text-cyan-400" />
+              Current Stock vs. Predicted 30-Day Demand
+            </h4>
+            <div className="space-y-3">
+              {allForecasts.slice(0, 6).map((f) => {
+                const maxVal = Math.max(1, f.current_quantity, f.predicted_30d_demand);
+                const stockPct = Math.round((f.current_quantity / maxVal) * 100);
+                const demandPct = Math.round((f.predicted_30d_demand / maxVal) * 100);
+                return (
+                  <div key={f.item_id} className="text-xs">
+                    <div className="flex justify-between mb-1">
+                      <span className="font-medium text-white">{f.item_name}</span>
+                      <span className="text-slate-400">
+                        Stock: {f.current_quantity} | 30d Demand: {f.predicted_30d_demand}
+                      </span>
+                    </div>
+                    <div className="space-y-1">
+                      <div className="w-full bg-slate-800/60 rounded-full h-2 overflow-hidden">
+                        <div className="bg-cyan-400 h-2 rounded-full" style={{ width: `${stockPct}%` }} />
+                      </div>
+                      <div className="w-full bg-slate-800/60 rounded-full h-2 overflow-hidden">
+                        <div className="bg-emerald-500 h-2 rounded-full" style={{ width: `${demandPct}%` }} />
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         )}
       </div>
 
@@ -350,6 +476,18 @@ export default function AIForecastPage() {
           </div>
 
           <form onSubmit={handlePredict} className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2 pb-2">
+              <span className="text-xs text-slate-400">Quick Presets:</span>
+              <button type="button" onClick={() => applyPreset('christmas')} className="px-2.5 py-1 text-xs rounded-lg bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 border border-emerald-500/30">
+                Christmas Sale (-20%)
+              </button>
+              <button type="button" onClick={() => applyPreset('normal')} className="px-2.5 py-1 text-xs rounded-lg bg-cyan-500/15 text-cyan-400 hover:bg-cyan-500/25 border border-cyan-500/30">
+                Normal Day
+              </button>
+              <button type="button" onClick={() => applyPreset('high_price')} className="px-2.5 py-1 text-xs rounded-lg bg-amber-500/15 text-amber-400 hover:bg-amber-500/25 border border-amber-500/30">
+                High Price Test
+              </button>
+            </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="form-label text-xs">Category</label>

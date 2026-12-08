@@ -199,6 +199,10 @@ class AIController extends Controller
                         . ($reorderQty > 0 ? "Recommend reordering {$reorderQty} units ({$timing})." : "Status: {$status}.");
                 }
 
+                $activeDays = count(array_filter($dailyBuckets, fn($x) => $x > 0));
+                $confidenceScore = $activeDays > 0 ? min(98, 45 + $activeDays * 5) : 40;
+                $confidenceLabel = $confidenceScore >= 80 ? 'High' : ($confidenceScore >= 60 ? 'Medium' : 'Low');
+
                 $forecast = [
                     'item_name' => $item->name,
                     'current_quantity' => (int) $item->quantity,
@@ -210,6 +214,8 @@ class AIController extends Controller
                     'recommended_reorder_quantity' => $reorderQty,
                     'reorder_timing' => $timing,
                     'stock_status' => $status,
+                    'confidence_score' => $confidenceScore,
+                    'confidence_label' => $confidenceLabel,
                     'explanation' => $explanation,
                 ];
             }
