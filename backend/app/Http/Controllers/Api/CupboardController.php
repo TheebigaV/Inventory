@@ -11,7 +11,10 @@ class CupboardController extends Controller
 {
     public function index()
     {
-        $cupboards = Cupboard::withCount('places')->orderBy('name')->get();
+        $cupboards = Cupboard::with('places.items')
+            ->withCount('places')
+            ->orderBy('name')
+            ->get();
         return response()->json($cupboards);
     }
 

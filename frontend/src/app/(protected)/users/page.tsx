@@ -120,14 +120,14 @@ export default function UsersPage() {
                       <div className="w-8 h-8 rounded-lg bg-indigo-500/10 flex items-center justify-center text-indigo-400 font-bold border border-indigo-500/20">
                         {u.name.charAt(0).toUpperCase()}
                       </div>
-                      <span className="font-semibold text-gray-200">{u.name}</span>
+                      <span className="font-semibold text-[var(--text-primary)]">{u.name}</span>
                     </div>
                   </td>
-                  <td className="text-gray-400">{u.email}</td>
+                  <td className="text-[var(--text-secondary)]">{u.email}</td>
                   <td>
                     <span className={`badge ${u.role}`}>{u.role}</span>
                   </td>
-                  <td className="text-sm text-gray-400">{new Date(u.created_at).toLocaleDateString()}</td>
+                  <td className="text-sm text-[var(--text-secondary)]">{new Date(u.created_at).toLocaleDateString()}</td>
                   <td className="text-right">
                     <div className="flex justify-end gap-2">
                       <button onClick={() => openEdit(u)} className="btn btn-secondary btn-sm p-2" title="Edit User"><HiOutlinePencil /></button>
@@ -152,7 +152,7 @@ export default function UsersPage() {
           <div className="modal">
             <div className="modal-title">
               {editingId ? 'Edit User' : 'Create New User'}
-              <button onClick={() => setIsModalOpen(false)} className="text-gray-500 hover:text-white">✕</button>
+              <button onClick={() => setIsModalOpen(false)} className="text-[var(--text-secondary)] hover:text-[var(--text-primary)]">✕</button>
             </div>
             <form onSubmit={handleSubmit}>
               <div className="form-group">
@@ -188,7 +188,7 @@ export default function UsersPage() {
               <div className="form-group">
                 <label className="form-label">Role</label>
                 <select 
-                  className="form-select bg-gray-900 border border-gray-700 text-white rounded-lg block w-full outline-none p-3"
+                  className="form-select"
                   required
                   value={formData.role} onChange={e => setFormData({...formData, role: e.target.value})}
                 >

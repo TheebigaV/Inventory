@@ -118,4 +118,67 @@ class BorrowingController extends Controller
 
         return response()->json($log->load(['item', 'user']));
     }
+
+    /**
+     * Update borrower metadata / due date / notes.
+     */
+    public function update(Request $request, $id)
+    {
+        $log = BorrowingLog::findOrFail($id);
+
+        $request->validate([
+            'borrower_name' => 'required|string|max:255',
+            'borrower_contact' => 'nullable|string|max:255',
+            'expected_return_date' => 'nullable|date',
+            'notes' => 'nullable|string',
+        ]);
+
+        $old = $log->only(['borrower_name', 'borrower_contact', 'expected_return_date', 'notes']);
+
+        $log->update($request->only('borrower_name', 'borrower_contact', 'expected_return_date', 'notes'));
+
+        ActivityLog::create([
+            'user_id' => $request->user()->id,
+            'action' => 'BORROWING_UPDATED',
+            'model_type' => 'BorrowingLog',
+            'model_id' => $log->id,
+            'previous_value' => $old,
+            'new_value' => $log->only(['borrower_name', 'borrower_contact', 'expected_return_date', 'notes']),
+            'description' => "Updated borrowing record #{$log->id} for {$log->borrower_name}",
+        ]);
+
+        return response()->json($log->load(['item.place.cupboard', 'user']));
+    }
+
+    /**
+     * Delete a borrowing record (restores stock if still borrowed).
+     */
+    public function destroy(Request $request, $id)
+    {
+        $log = BorrowingLog::findOrFail($id);
+
+        if ($log->status === 'borrowed') {
+            $item = Item::find($log->item_id);
+            if ($item) {
+                $item->quantity += $log->quantity_borrowed;
+                if ($item->status === 'borrowed') {
+                    $item->status = 'in-store';
+                }
+                $item->save();
+            }
+        }
+
+        ActivityLog::create([
+            'user_id' => $request->user()->id,
+            'action' => 'BORROWING_DELETED',
+            'model_type' => 'BorrowingLog',
+            'model_id' => $log->id,
+            'previous_value' => $log->toArray(),
+            'description' => "Deleted borrowing record #{$log->id} ({$log->borrower_name})",
+        ]);
+
+        $log->delete();
+
+        return response()->json(['message' => 'Borrowing record deleted']);
+    }
 }

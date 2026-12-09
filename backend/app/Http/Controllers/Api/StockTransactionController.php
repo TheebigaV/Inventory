@@ -11,11 +11,18 @@ use Illuminate\Support\Facades\DB;
 
 class StockTransactionController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $transactions = StockTransaction::with(['item', 'user'])
-            ->latest()
-            ->get();
+        $query = StockTransaction::with(['item', 'user']);
+
+        if ($request->filled('type')) {
+            $query->where('type', $request->type);
+        }
+        if ($request->filled('item_id')) {
+            $query->where('item_id', $request->item_id);
+        }
+
+        $transactions = $query->latest()->get();
         return response()->json($transactions);
     }
 
@@ -67,5 +74,34 @@ class StockTransactionController extends Controller
 
             return response()->json($transaction->load(['item', 'user']), 201);
         });
+    }
+
+    /**
+     * Update the reason/note of an existing stock transaction without mutating stock history.
+     */
+    public function update(Request $request, $id)
+    {
+        $transaction = StockTransaction::findOrFail($id);
+
+        $request->validate([
+            'reason' => 'nullable|string|max:255',
+        ]);
+
+        $oldReason = $transaction->reason;
+        $transaction->update([
+            'reason' => $request->reason,
+        ]);
+
+        ActivityLog::create([
+            'user_id' => $request->user()?->id,
+            'action' => 'STOCK_TRANSACTION_UPDATED',
+            'model_type' => 'StockTransaction',
+            'model_id' => $transaction->id,
+            'previous_value' => ['reason' => $oldReason],
+            'new_value' => ['reason' => $transaction->reason],
+            'description' => "Updated note on stock transaction #{$transaction->id}",
+        ]);
+
+        return response()->json($transaction->load(['item', 'user']));
     }
 }

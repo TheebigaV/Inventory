@@ -21,14 +21,17 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $admin = User::firstOrCreate(
-            ['email' => 'testadmin@example.com'],
-            [
-                'name' => 'Test Admin',
-                'password' => Hash::make('password123'),
-                'role' => 'admin',
-            ]
-        );
+        $this->call(UserSeeder::class);
+
+        $admin = User::where('email', 'admin@inventory.com')->first()
+            ?? User::firstOrCreate(
+                ['email' => 'testadmin@example.com'],
+                [
+                    'name' => 'Test Admin',
+                    'password' => Hash::make('password123'),
+                    'role' => 'admin',
+                ]
+            );
 
         $cupboard = Cupboard::firstOrCreate(
             ['name' => 'Main Warehouse'],

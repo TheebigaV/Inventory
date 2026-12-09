@@ -96,10 +96,10 @@ export default function SuppliersPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2">
-            <HiOutlineTruck className="text-emerald-400" /> Suppliers Directory
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
+            <HiOutlineTruck className="text-emerald-500" /> Suppliers Directory
           </h1>
-          <p className="text-sm text-slate-400">Manage vendor and supplier contact information</p>
+          <p className="text-sm text-[var(--text-secondary)]">Manage vendor and supplier contact information</p>
         </div>
         {isAdmin && (
           <button
@@ -112,44 +112,44 @@ export default function SuppliersPage() {
       </div>
 
       {loading ? (
-        <div className="text-slate-400">Loading suppliers...</div>
+        <div className="text-[var(--text-secondary)]">Loading suppliers...</div>
       ) : suppliers.length === 0 ? (
-        <div className="p-8 text-center bg-slate-900/50 rounded-xl border border-slate-800 text-slate-400">
-          No suppliers recorded. Click "Add Supplier" to register your first supplier.
+        <div className="glass-card p-8 text-center text-[var(--text-secondary)]">
+          No suppliers recorded. Click &quot;Add Supplier&quot; to register your first supplier.
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {suppliers.map((s) => (
-            <div key={s.id} className="p-5 bg-slate-900/60 rounded-xl border border-slate-800 flex flex-col justify-between hover:border-slate-700 transition space-y-4">
+            <div key={s.id} className="glass-card p-5 flex flex-col justify-between space-y-4">
               <div>
-                <h3 className="font-semibold text-lg text-white mb-1">{s.name}</h3>
+                <h3 className="font-semibold text-lg text-[var(--text-primary)] mb-1">{s.name}</h3>
                 {s.contact_person && (
-                  <p className="text-xs text-emerald-400 font-medium mb-3">Contact: {s.contact_person}</p>
+                  <p className="text-xs text-emerald-500 font-medium mb-3">Contact: {s.contact_person}</p>
                 )}
-                <div className="space-y-1 text-sm text-slate-400">
+                <div className="space-y-1 text-sm text-[var(--text-secondary)]">
                   {s.email && (
                     <div className="flex items-center gap-2">
-                      <HiOutlineMail className="w-4 h-4 text-slate-500" />
+                      <HiOutlineMail className="w-4 h-4 text-[var(--text-secondary)]" />
                       <span>{s.email}</span>
                     </div>
                   )}
                   {s.phone && (
                     <div className="flex items-center gap-2">
-                      <HiOutlinePhone className="w-4 h-4 text-slate-500" />
+                      <HiOutlinePhone className="w-4 h-4 text-[var(--text-secondary)]" />
                       <span>{s.phone}</span>
                     </div>
                   )}
-                  {s.address && <p className="text-xs text-slate-500 pt-1">{s.address}</p>}
+                  {s.address && <p className="text-xs text-[var(--text-secondary)] pt-1">{s.address}</p>}
                 </div>
               </div>
-              <div className="flex items-center justify-between pt-4 border-t border-slate-800/80">
-                <span className="text-xs text-slate-400">{s.items_count ?? 0} Supplied Products</span>
+              <div className="flex items-center justify-between pt-4 border-t border-[var(--border-color)]">
+                <span className="text-xs text-[var(--text-secondary)]">{s.items_count ?? 0} Supplied Products</span>
                 {isAdmin && (
                   <div className="flex gap-2">
-                    <button onClick={() => openEdit(s)} className="p-1.5 text-slate-400 hover:text-white rounded hover:bg-slate-800">
+                    <button onClick={() => openEdit(s)} className="btn btn-secondary btn-sm p-1.5">
                       <HiOutlinePencil className="w-4 h-4" />
                     </button>
-                    <button onClick={() => handleDelete(s.id)} className="p-1.5 text-red-400 hover:text-red-300 rounded hover:bg-slate-800">
+                    <button onClick={() => handleDelete(s.id)} className="btn btn-danger btn-sm p-1.5">
                       <HiOutlineTrash className="w-4 h-4" />
                     </button>
                   </div>
@@ -161,76 +161,76 @@ export default function SuppliersPage() {
       )}
 
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="bg-slate-900 border border-slate-800 w-full max-w-md rounded-2xl p-6 shadow-2xl">
-            <h2 className="text-xl font-bold text-white mb-4">
+        <div className="modal-overlay p-4">
+          <div className="modal w-full max-w-md">
+            <h2 className="text-xl font-bold text-[var(--text-primary)] mb-4">
               {editingId ? 'Edit Supplier' : 'Register Supplier'}
             </h2>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-slate-400 mb-1">Company / Supplier Name</label>
+                <label className="form-label">Company / Supplier Name</label>
                 <input
                   type="text"
                   required
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-emerald-500"
+                  className="form-input"
                   placeholder="e.g. Apex Tech Corp"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-400 mb-1">Contact Person</label>
+                <label className="form-label">Contact Person</label>
                 <input
                   type="text"
                   value={formData.contact_person}
                   onChange={(e) => setFormData({ ...formData, contact_person: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-emerald-500"
+                  className="form-input"
                   placeholder="e.g. John Doe"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-400 mb-1">Email</label>
+                  <label className="form-label">Email</label>
                   <input
                     type="email"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-emerald-500"
+                    className="form-input"
                     placeholder="sales@supplier.com"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-400 mb-1">Phone</label>
+                  <label className="form-label">Phone</label>
                   <input
                     type="text"
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-emerald-500"
+                    className="form-input"
                     placeholder="+1 555-0192"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-400 mb-1">Address</label>
+                <label className="form-label">Address</label>
                 <textarea
                   value={formData.address}
                   onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                   rows={2}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-emerald-500"
+                  className="form-textarea"
                   placeholder="Supplier business address..."
                 />
               </div>
-              <div className="flex justify-end gap-3 pt-2">
+              <div className="modal-actions">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 bg-slate-800 text-slate-300 rounded-lg text-sm font-medium hover:bg-slate-700"
+                  className="btn btn-secondary"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-emerald-500 text-white rounded-lg text-sm font-medium hover:bg-emerald-600"
+                  className="btn btn-primary"
                 >
                   {editingId ? 'Save Changes' : 'Register Supplier'}
                 </button>

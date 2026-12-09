@@ -4,6 +4,7 @@ import { useEffect, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import Sidebar from '@/components/Sidebar';
+import AIAssistant from '@/components/AIAssistant';
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
@@ -29,6 +30,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       <main className="main-content">
         {children}
       </main>
+      <AIAssistant />
     </>
   );
 }

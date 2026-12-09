@@ -102,6 +102,46 @@ export default function AIForecastPage() {
   const [forecastSummary, setForecastSummary] = useState<ForecastSummary | null>(null);
   const [forecastLoading, setForecastLoading] = useState<boolean>(false);
   const [reorderingId, setReorderingId] = useState<number | null>(null);
+  const [forecastFilter, setForecastFilter] = useState<string>('ALL');
+  const [expandedId, setExpandedId] = useState<number | null>(null);
+
+  const formatStatusLabel = (status: string) => {
+    switch (status) {
+      case 'STOCKOUT_IMMINENT':
+        return 'Stockout Soon';
+      case 'LOW_STOCK':
+        return 'Low Stock';
+      case 'OVERSTOCKED':
+        return 'Overstocked';
+      case 'DEAD_STOCK':
+        return 'Dead Stock';
+      case 'OPTIMAL':
+        return 'Optimal';
+      default:
+        return status.replace(/_/g, ' ');
+    }
+  };
+
+  const getStatusBadgeClass = (status: string) => {
+    switch (status) {
+      case 'STOCKOUT_IMMINENT':
+        return 'badge damaged';
+      case 'LOW_STOCK':
+        return 'badge borrowed';
+      case 'OVERSTOCKED':
+        return 'badge admin';
+      case 'DEAD_STOCK':
+        return 'badge missing';
+      default:
+        return 'badge in-store';
+    }
+  };
+
+  const filteredForecasts = allForecasts.filter((f) => {
+    if (forecastFilter === 'ALL') return true;
+    if (forecastFilter === 'ACTION') return f.recommended_reorder_quantity > 0;
+    return f.stock_status === forecastFilter;
+  });
 
   const handleApplyReorder = async (itemId: number, qty: number, itemName: string) => {
     setReorderingId(itemId);
@@ -265,8 +305,8 @@ export default function AIForecastPage() {
         <div className="mb-6 p-4 rounded-2xl bg-gradient-to-r from-emerald-500/15 via-cyan-500/10 to-violet-500/15 border border-emerald-500/30 flex items-start gap-3">
           <HiOutlineSparkles className="w-6 h-6 text-emerald-400 shrink-0 mt-0.5" />
           <div className="text-sm">
-            <p className="font-semibold text-white">AI Executive Insight</p>
-            <p className="text-slate-300 mt-0.5">
+            <p className="font-semibold text-[var(--text-primary)]">AI Executive Insight</p>
+            <p className="text-[var(--text-secondary)] mt-0.5">
               {forecastSummary.stockout_imminent + forecastSummary.low_stock} item(s) need restocking soon
               {seasonMode !== 'normal' ? ` (${seasonMode} seasonal boost active)` : ''}.{' '}
               {forecastSummary.dead_stock > 0
@@ -282,25 +322,25 @@ export default function AIForecastPage() {
 
       {/* Proactive AI Inventory Intelligence (Historical + Seasonal) */}
       <div className="glass-card p-6 mb-8">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 mb-4 border-b border-slate-800">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 mb-4 border-b border-[var(--border-color)]">
           <div>
             <h3 className="text-lg font-bold flex items-center gap-2">
-              <HiOutlineTrendingUp className="text-emerald-400" />
+              <HiOutlineTrendingUp className="text-emerald-500" />
               Proactive Stockout &amp; Reorder Intelligence
             </h3>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs text-[var(--text-secondary)] mt-1">
               Real-time demand velocity, days-to-stockout, festive/seasonal multipliers, and AI explanations
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <label className="text-xs text-slate-400">Season / Festive Mode:</label>
+            <label className="text-xs text-[var(--text-secondary)]">Season / Festive Mode:</label>
             <select
               value={seasonMode}
               onChange={(e) => {
                 setSeasonMode(e.target.value);
                 fetchAllForecasts(e.target.value);
               }}
-              className="px-3 py-1.5 text-sm rounded-lg bg-slate-900 border border-slate-700 text-white"
+              className="form-select !w-auto !py-1.5 !px-3 text-sm"
             >
               <option value="normal">Normal (1.0x)</option>
               <option value="christmas">Christmas Peak (1.45x)</option>
@@ -313,114 +353,207 @@ export default function AIForecastPage() {
         </div>
 
         {forecastSummary && (
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-4">
-            <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-center">
-              <p className="text-xs text-red-400">Stockout Imminent</p>
-              <p className="text-xl font-bold text-red-400">{forecastSummary.stockout_imminent}</p>
-            </div>
-            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-center">
-              <p className="text-xs text-amber-400">Low Stock</p>
-              <p className="text-xl font-bold text-amber-400">{forecastSummary.low_stock}</p>
-            </div>
-            <div className="p-3 rounded-xl bg-blue-500/10 border border-blue-500/20 text-center">
-              <p className="text-xs text-blue-400">Overstocked</p>
-              <p className="text-xl font-bold text-blue-400">{forecastSummary.overstocked}</p>
-            </div>
-            <div className="p-3 rounded-xl bg-slate-500/10 border border-slate-500/20 text-center">
-              <p className="text-xs text-slate-400">Dead Stock</p>
-              <p className="text-xl font-bold text-slate-300">{forecastSummary.dead_stock}</p>
-            </div>
-            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-center">
-              <p className="text-xs text-emerald-400">Optimal</p>
-              <p className="text-xl font-bold text-emerald-400">{forecastSummary.optimal}</p>
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-5">
+            <button
+              type="button"
+              onClick={() => setForecastFilter(forecastFilter === 'STOCKOUT_IMMINENT' ? 'ALL' : 'STOCKOUT_IMMINENT')}
+              className={`p-3 rounded-xl bg-red-500/10 border text-center transition hover:scale-[1.02] ${
+                forecastFilter === 'STOCKOUT_IMMINENT' ? 'border-red-500 ring-2 ring-red-500/20' : 'border-red-500/20'
+              }`}
+            >
+              <p className="text-xs font-medium text-red-600 dark:text-red-400">Stockout Imminent</p>
+              <p className="text-xl font-bold text-red-600 dark:text-red-400">{forecastSummary.stockout_imminent}</p>
+            </button>
+            <button
+              type="button"
+              onClick={() => setForecastFilter(forecastFilter === 'LOW_STOCK' ? 'ALL' : 'LOW_STOCK')}
+              className={`p-3 rounded-xl bg-amber-500/10 border text-center transition hover:scale-[1.02] ${
+                forecastFilter === 'LOW_STOCK' ? 'border-amber-500 ring-2 ring-amber-500/20' : 'border-amber-500/20'
+              }`}
+            >
+              <p className="text-xs font-medium text-amber-600 dark:text-amber-400">Low Stock</p>
+              <p className="text-xl font-bold text-amber-600 dark:text-amber-400">{forecastSummary.low_stock}</p>
+            </button>
+            <button
+              type="button"
+              onClick={() => setForecastFilter(forecastFilter === 'OVERSTOCKED' ? 'ALL' : 'OVERSTOCKED')}
+              className={`p-3 rounded-xl bg-blue-500/10 border text-center transition hover:scale-[1.02] ${
+                forecastFilter === 'OVERSTOCKED' ? 'border-blue-500 ring-2 ring-blue-500/20' : 'border-blue-500/20'
+              }`}
+            >
+              <p className="text-xs font-medium text-blue-600 dark:text-blue-400">Overstocked</p>
+              <p className="text-xl font-bold text-blue-600 dark:text-blue-400">{forecastSummary.overstocked}</p>
+            </button>
+            <button
+              type="button"
+              onClick={() => setForecastFilter(forecastFilter === 'DEAD_STOCK' ? 'ALL' : 'DEAD_STOCK')}
+              className={`p-3 rounded-xl bg-slate-500/10 border text-center transition hover:scale-[1.02] ${
+                forecastFilter === 'DEAD_STOCK' ? 'border-slate-500 ring-2 ring-slate-500/20' : 'border-slate-500/20'
+              }`}
+            >
+              <p className="text-xs font-medium text-[var(--text-secondary)]">Dead Stock</p>
+              <p className="text-xl font-bold text-[var(--text-primary)]">{forecastSummary.dead_stock}</p>
+            </button>
+            <button
+              type="button"
+              onClick={() => setForecastFilter(forecastFilter === 'OPTIMAL' ? 'ALL' : 'OPTIMAL')}
+              className={`p-3 rounded-xl bg-emerald-500/10 border text-center transition hover:scale-[1.02] ${
+                forecastFilter === 'OPTIMAL' ? 'border-emerald-500 ring-2 ring-emerald-500/20' : 'border-emerald-500/20'
+              }`}
+            >
+              <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">Optimal</p>
+              <p className="text-xl font-bold text-emerald-600 dark:text-emerald-400">{forecastSummary.optimal}</p>
+            </button>
+          </div>
+        )}
+
+        {/* Quick Filter Bar */}
+        {allForecasts.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {[
+                { key: 'ALL', label: `All (${allForecasts.length})` },
+                { key: 'ACTION', label: `Needs Reorder (${allForecasts.filter((f) => f.recommended_reorder_quantity > 0).length})` },
+                { key: 'LOW_STOCK', label: 'Low Stock' },
+                { key: 'OVERSTOCKED', label: 'Overstocked' },
+                { key: 'DEAD_STOCK', label: 'Dead Stock' },
+                { key: 'OPTIMAL', label: 'Optimal' },
+              ].map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setForecastFilter(tab.key)}
+                  className={`px-3 py-1 rounded-full text-xs font-semibold transition ${
+                    forecastFilter === tab.key
+                      ? 'bg-emerald-600 text-white shadow-sm'
+                      : 'bg-slate-100 dark:bg-slate-800/70 text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
             </div>
           </div>
         )}
 
         {forecastLoading ? (
-          <p className="text-sm text-slate-400 py-6 text-center">Analyzing historical inventory trends...</p>
-        ) : allForecasts.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+          <p className="text-sm text-[var(--text-secondary)] py-6 text-center">Analyzing historical inventory trends...</p>
+        ) : filteredForecasts.length > 0 ? (
+          <div className="table-container border border-[var(--border-color)] rounded-xl overflow-hidden">
+            <table className="data-table">
               <thead>
-                <tr className="border-b border-slate-800 text-xs text-slate-400 uppercase">
-                  <th className="py-2 pr-3">Item</th>
-                  <th className="py-2 pr-3">Stock</th>
-                  <th className="py-2 pr-3">Daily Demand</th>
-                  <th className="py-2 pr-3">Days Left</th>
-                  <th className="py-2 pr-3">Reorder</th>
-                  <th className="py-2 pr-3">Status</th>
-                  <th className="py-2 pr-3">Confidence</th>
-                  <th className="py-2">AI Explanation</th>
+                <tr>
+                  <th>Item &amp; Status</th>
+                  <th>Stock &amp; Velocity</th>
+                  <th>Days Left</th>
+                  <th>Confidence</th>
+                  <th>AI Insight</th>
+                  <th className="text-right">Recommended Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60">
-                {allForecasts.slice(0, 10).map((f) => (
-                  <tr key={f.item_id}>
-                    <td className="py-2.5 pr-3 font-medium text-white">{f.item_name}</td>
-                    <td className="py-2.5 pr-3">{f.current_quantity}</td>
-                    <td className="py-2.5 pr-3">{f.forecast_daily_demand}/day</td>
-                    <td className="py-2.5 pr-3">
-                      {f.days_until_stockout !== null ? `${f.days_until_stockout}d` : '—'}
-                    </td>
-                    <td className="py-2.5 pr-3 font-semibold text-emerald-400">
-                      <div className="flex flex-col gap-1">
-                        <span>
-                          {f.recommended_reorder_quantity > 0
-                            ? `+${f.recommended_reorder_quantity} (${f.reorder_timing})`
-                            : f.reorder_timing}
+              <tbody>
+                {filteredForecasts.slice(0, 12).map((f) => {
+                  const conf = f.confidence_score ?? 75;
+                  const isExpanded = expandedId === f.item_id;
+                  const daysColor =
+                    f.days_until_stockout === null
+                      ? 'text-[var(--text-secondary)]'
+                      : f.days_until_stockout <= 5
+                      ? 'text-red-600 dark:text-red-400 font-bold'
+                      : f.days_until_stockout <= 10
+                      ? 'text-amber-600 dark:text-amber-400 font-semibold'
+                      : 'text-emerald-600 dark:text-emerald-400 font-semibold';
+
+                  return (
+                    <tr key={f.item_id}>
+                      <td>
+                        <div className="font-semibold text-[var(--text-primary)] mb-1">{f.item_name}</div>
+                        <span className={getStatusBadgeClass(f.stock_status)}>
+                          {formatStatusLabel(f.stock_status)}
                         </span>
-                        {f.recommended_reorder_quantity > 0 && (
+                      </td>
+                      <td className="tabular-nums">
+                        <div className="font-semibold text-[var(--text-primary)]">{f.current_quantity} in stock</div>
+                        <div className="text-xs text-[var(--text-secondary)]">{f.forecast_daily_demand}/day demand</div>
+                      </td>
+                      <td className={`tabular-nums ${daysColor}`}>
+                        {f.days_until_stockout !== null ? `${f.days_until_stockout}d` : '—'}
+                      </td>
+                      <td className="min-w-[110px]">
+                        <div className="flex items-center justify-between text-xs mb-1">
+                          <span className="font-semibold text-[var(--text-primary)]">{conf}%</span>
+                          <span className="text-[var(--text-secondary)]">{f.confidence_label ?? 'Medium'}</span>
+                        </div>
+                        <div className="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                          <div
+                            className={`h-full rounded-full ${
+                              conf >= 75 ? 'bg-emerald-500' : conf >= 55 ? 'bg-cyan-500' : 'bg-amber-500'
+                            }`}
+                            style={{ width: `${Math.min(100, conf)}%` }}
+                          />
+                        </div>
+                      </td>
+                      <td className="max-w-xs">
+                        <p className={`text-xs text-[var(--text-secondary)] leading-relaxed ${isExpanded ? '' : 'line-clamp-2'}`}>
+                          {f.explanation}
+                        </p>
+                        {f.explanation && f.explanation.length > 95 && (
                           <button
                             type="button"
-                            onClick={() => handleApplyReorder(f.item_id, f.recommended_reorder_quantity, f.item_name)}
-                            disabled={reorderingId === f.item_id}
-                            className="px-2 py-1 text-xs rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium w-fit disabled:opacity-50"
+                            onClick={() => setExpandedId(isExpanded ? null : f.item_id)}
+                            className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline mt-0.5"
                           >
-                            {reorderingId === f.item_id ? 'Applying...' : 'Apply AI Reorder'}
+                            {isExpanded ? 'Show less' : 'Read more'}
                           </button>
                         )}
-                      </div>
-                    </td>
-                    <td className="py-2.5 pr-3">
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
-                          f.stock_status === 'STOCKOUT_IMMINENT'
-                            ? 'bg-red-500/20 text-red-400'
-                            : f.stock_status === 'LOW_STOCK'
-                            ? 'bg-amber-500/20 text-amber-400'
-                            : f.stock_status === 'OVERSTOCKED'
-                            ? 'bg-blue-500/20 text-blue-400'
-                            : f.stock_status === 'DEAD_STOCK'
-                            ? 'bg-slate-600/30 text-slate-300'
-                            : 'bg-emerald-500/20 text-emerald-400'
-                        }`}
-                      >
-                        {f.stock_status}
-                      </span>
-                    </td>
-                    <td className="py-2.5 pr-3">
-                      <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-cyan-500/20 text-cyan-400">
-                        {f.confidence_score ?? 75}% ({f.confidence_label ?? 'Medium'})
-                      </span>
-                    </td>
-                    <td className="py-2.5 text-xs text-slate-300 max-w-md">{f.explanation}</td>
-                  </tr>
-                ))}
+                      </td>
+                      <td className="text-right">
+                        {f.recommended_reorder_quantity > 0 ? (
+                          <div className="inline-flex flex-col items-end gap-1.5">
+                            <div className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                              +{f.recommended_reorder_quantity} units
+                              <span className="text-[var(--text-secondary)] font-normal ml-1">({f.reorder_timing})</span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleApplyReorder(f.item_id, f.recommended_reorder_quantity, f.item_name)}
+                              disabled={reorderingId === f.item_id}
+                              className="btn btn-primary btn-sm !py-1.5 !px-3 disabled:opacity-50"
+                            >
+                              {reorderingId === f.item_id ? 'Applying...' : 'Apply Reorder'}
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-[var(--text-secondary)]">{f.reorder_timing}</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         ) : (
-          <p className="text-sm text-slate-400 py-4 text-center">No items found to forecast.</p>
+          <p className="text-sm text-[var(--text-secondary)] py-6 text-center">No items match this filter.</p>
         )}
 
         {/* Visual Comparison Chart: Current Stock vs Predicted 30-Day Demand */}
         {allForecasts.length > 0 && (
-          <div className="mt-6 pt-5 border-t border-slate-800">
-            <h4 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
-              <HiOutlineChartBar className="text-cyan-400" />
-              Current Stock vs. Predicted 30-Day Demand
-            </h4>
+          <div className="mt-6 pt-5 border-t border-[var(--border-color)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <h4 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
+                <HiOutlineChartBar className="text-cyan-500" />
+                Current Stock vs. Predicted 30-Day Demand
+              </h4>
+              <div className="flex items-center gap-4 text-xs text-[var(--text-secondary)]">
+                <span className="flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-cyan-500" /> Current Stock
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> 30d Predicted Demand
+                </span>
+              </div>
+            </div>
             <div className="space-y-3">
               {allForecasts.slice(0, 6).map((f) => {
                 const maxVal = Math.max(1, f.current_quantity, f.predicted_30d_demand);
@@ -429,16 +562,16 @@ export default function AIForecastPage() {
                 return (
                   <div key={f.item_id} className="text-xs">
                     <div className="flex justify-between mb-1">
-                      <span className="font-medium text-white">{f.item_name}</span>
-                      <span className="text-slate-400">
+                      <span className="font-medium text-[var(--text-primary)]">{f.item_name}</span>
+                      <span className="text-[var(--text-secondary)]">
                         Stock: {f.current_quantity} | 30d Demand: {f.predicted_30d_demand}
                       </span>
                     </div>
                     <div className="space-y-1">
-                      <div className="w-full bg-slate-800/60 rounded-full h-2 overflow-hidden">
-                        <div className="bg-cyan-400 h-2 rounded-full" style={{ width: `${stockPct}%` }} />
+                      <div className="w-full bg-slate-200 dark:bg-slate-800/60 rounded-full h-2 overflow-hidden">
+                        <div className="bg-cyan-500 h-2 rounded-full" style={{ width: `${stockPct}%` }} />
                       </div>
-                      <div className="w-full bg-slate-800/60 rounded-full h-2 overflow-hidden">
+                      <div className="w-full bg-slate-200 dark:bg-slate-800/60 rounded-full h-2 overflow-hidden">
                         <div className="bg-emerald-500 h-2 rounded-full" style={{ width: `${demandPct}%` }} />
                       </div>
                     </div>
@@ -455,15 +588,15 @@ export default function AIForecastPage() {
         
         {/* Prediction Input Form */}
         <div className="lg:col-span-6 glass-card p-6">
-          <div className="flex items-center justify-between pb-4 mb-6 border-b border-slate-800">
+          <div className="flex items-center justify-between pb-4 mb-6 border-b border-[var(--border-color)]">
             <h3 className="text-lg font-bold flex items-center gap-2">
-              <HiOutlineChartBar className="text-emerald-400" /> Forecast Parameters
+              <HiOutlineChartBar className="text-emerald-500" /> Forecast Parameters
             </h3>
             {items.length > 0 && (
               <select
                 value={selectedItemId}
                 onChange={(e) => handleSelectItem(e.target.value)}
-                className="bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-300 outline-none focus:border-emerald-500"
+                className="form-select !w-auto !py-1.5 !px-3 text-xs"
               >
                 <option value="">Auto-fill from Item...</option>
                 {items.map((i) => (
@@ -645,29 +778,29 @@ export default function AIForecastPage() {
           {result ? (
             <>
               {/* Primary Prediction Banner */}
-              <div className="glass-card p-6 bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950/40 border-emerald-500/30">
+              <div className="glass-card p-6 bg-gradient-to-br from-white via-emerald-50/40 to-emerald-100/40 dark:from-slate-900 dark:via-slate-900 dark:to-emerald-950/40 border-emerald-500/30">
                 <div className="flex items-center justify-between mb-4">
-                  <span className="text-xs uppercase tracking-wider font-semibold text-slate-400">
+                  <span className="text-xs uppercase tracking-wider font-semibold text-[var(--text-secondary)]">
                     Predicted Demand ({seasonality || 'Selected Season'})
                   </span>
                   {getRiskBadge(result.stockout_risk)}
                 </div>
 
                 <div className="flex items-baseline gap-3 mb-4">
-                  <span className="text-5xl font-extrabold text-emerald-400">
+                  <span className="text-5xl font-extrabold text-emerald-600 dark:text-emerald-400">
                     {result.predicted_units_sold}
                   </span>
-                  <span className="text-slate-400 font-medium text-sm">Units Sold Expected</span>
+                  <span className="text-[var(--text-secondary)] font-medium text-sm">Units Sold Expected</span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4 pt-4 border-t border-slate-800">
+                <div className="grid grid-cols-2 gap-4 pt-4 border-t border-[var(--border-color)]">
                   <div>
-                    <div className="text-xs text-slate-400 mb-1">Current Inventory</div>
-                    <div className="text-2xl font-bold text-slate-200">{result.current_inventory} units</div>
+                    <div className="text-xs text-[var(--text-secondary)] mb-1">Current Inventory</div>
+                    <div className="text-2xl font-bold text-[var(--text-primary)]">{result.current_inventory} units</div>
                   </div>
                   <div>
-                    <div className="text-xs text-slate-400 mb-1">Recommended Reorder</div>
-                    <div className="text-2xl font-bold text-emerald-400">
+                    <div className="text-xs text-[var(--text-secondary)] mb-1">Recommended Reorder</div>
+                    <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
                       +{result.recommended_reorder_quantity} units
                     </div>
                   </div>
@@ -676,10 +809,10 @@ export default function AIForecastPage() {
 
               {/* Status Details */}
               <div className="glass-card p-5">
-                <h4 className="text-sm font-semibold mb-3 flex items-center gap-2 text-slate-300">
-                  <HiOutlineShieldCheck className="text-emerald-400" /> AI Inventory Recommendation
+                <h4 className="text-sm font-semibold mb-3 flex items-center gap-2 text-[var(--text-primary)]">
+                  <HiOutlineShieldCheck className="text-emerald-500" /> AI Inventory Recommendation
                 </h4>
-                <p className="text-xs text-slate-400 leading-relaxed">
+                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                   {result.recommended_reorder_quantity > 0 ? (
                     `Based on current trends, pricing ($${price}), and expected ${seasonality.toLowerCase()} demand, your inventory level of ${result.current_inventory} is lower than predicted demand (${result.predicted_units_sold}). We recommend placing an order for +${result.recommended_reorder_quantity} units to avoid stockout.`
                   ) : (
@@ -693,9 +826,9 @@ export default function AIForecastPage() {
               <div className="w-14 h-14 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mb-4 text-emerald-400 text-2xl">
                 <HiOutlineSparkles />
               </div>
-              <h4 className="text-base font-bold text-slate-200 mb-1">Ready for Prediction</h4>
-              <p className="text-xs text-slate-400 max-w-sm leading-relaxed">
-                Fill out the parameters on the left or select an item to auto-fill, then click <strong className="text-emerald-400">Run AI Demand Forecast</strong> to generate real-time AI predictions.
+              <h4 className="text-base font-bold text-[var(--text-primary)] mb-1">Ready for Prediction</h4>
+              <p className="text-xs text-[var(--text-secondary)] max-w-sm leading-relaxed">
+                Fill out the parameters on the left or select an item to auto-fill, then click <strong className="text-emerald-500">Run AI Demand Forecast</strong> to generate real-time AI predictions.
               </p>
             </div>
           )}
@@ -704,14 +837,14 @@ export default function AIForecastPage() {
 
       {/* Model Benchmark Performance Table */}
       <div className="glass-card p-6">
-        <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-800">
+        <div className="flex items-center justify-between pb-4 mb-4 border-b border-[var(--border-color)]">
           <div>
             <h3 className="text-base font-bold flex items-center gap-2">
-              <HiOutlineTrendingUp className="text-emerald-400" /> AI Model Evaluation Benchmarks
+              <HiOutlineTrendingUp className="text-emerald-500" /> AI Model Evaluation Benchmarks
             </h3>
-            <p className="text-xs text-slate-400 mt-1">Comparative evaluation metrics from thesis interim report</p>
+            <p className="text-xs text-[var(--text-secondary)] mt-1">Comparative evaluation metrics from thesis interim report</p>
           </div>
-          <span className="text-xs font-semibold px-3 py-1 rounded-full bg-slate-800 text-emerald-400 border border-slate-700">
+          <span className="badge in-store">
             Dataset: Retail SME Demand
           </span>
         </div>
@@ -749,12 +882,12 @@ export default function AIForecastPage() {
 
                   return (
                     <tr key={idx} className={isSelected ? 'bg-emerald-500/10 border-l-4 border-l-emerald-500' : ''}>
-                      <td style={{ fontWeight: 600, color: isSelected ? '#34d399' : '#f1f5f9' }}>
+                      <td className={`font-semibold ${isSelected ? 'text-emerald-600 dark:text-emerald-400' : 'text-[var(--text-primary)]'}`}>
                         {modelName}
                       </td>
-                      <td className="font-mono text-slate-300">{getVal('mae', 'MAE', 'Mean Absolute Error (MAE)')}</td>
-                      <td className="font-mono text-slate-300">{getVal('rmse', 'RMSE', 'Root Mean Squared Error (RMSE)')}</td>
-                      <td className="font-mono text-slate-300">{getVal('mape', 'MAPE', 'MAPE (%)', 'mape_pct')}%</td>
+                      <td className="font-mono text-[var(--text-secondary)]">{getVal('mae', 'MAE', 'Mean Absolute Error (MAE)')}</td>
+                      <td className="font-mono text-[var(--text-secondary)]">{getVal('rmse', 'RMSE', 'Root Mean Squared Error (RMSE)')}</td>
+                      <td className="font-mono text-[var(--text-secondary)]">{getVal('mape', 'MAPE', 'MAPE (%)', 'mape_pct')}%</td>
                       <td>
                         <span className={`badge ${isSelected ? 'in-store' : 'staff'}`}>
                           {statusName || (isSelected ? 'Selected Best Fit' : 'Benchmark Candidate')}

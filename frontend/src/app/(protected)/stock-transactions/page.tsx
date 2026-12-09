@@ -2,7 +2,14 @@
 
 import { useState, useEffect } from 'react';
 import api from '@/lib/api';
-import { HiOutlineRefresh, HiOutlinePlusCircle, HiOutlineMinusCircle, HiOutlineAdjustments } from 'react-icons/hi';
+import {
+  HiOutlineRefresh,
+  HiOutlinePlusCircle,
+  HiOutlineMinusCircle,
+  HiOutlineAdjustments,
+  HiOutlinePencil,
+  HiOutlineSearch,
+} from 'react-icons/hi';
 import toast from 'react-hot-toast';
 
 interface Item {
@@ -27,6 +34,9 @@ export default function StockTransactionsPage() {
   const [transactions, setTransactions] = useState<StockTransaction[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const [search, setSearch] = useState('');
+  const [typeFilter, setTypeFilter] = useState<'all' | 'in' | 'out' | 'adjustment'>('all');
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [formData, setFormData] = useState({
     item_id: '',
@@ -34,6 +44,10 @@ export default function StockTransactionsPage() {
     quantity: 1,
     reason: '',
   });
+
+  // Edit Note modal state
+  const [editingTx, setEditingTx] = useState<StockTransaction | null>(null);
+  const [editReason, setEditReason] = useState('');
 
   useEffect(() => {
     fetchData();
@@ -77,37 +91,67 @@ export default function StockTransactionsPage() {
     }
   };
 
+  const openEditNote = (tx: StockTransaction) => {
+    setEditingTx(tx);
+    setEditReason(tx.reason || '');
+  };
+
+  const handleUpdateNote = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingTx) return;
+    try {
+      await api.patch(`/stock-transactions/${editingTx.id}`, { reason: editReason });
+      toast.success('Transaction note updated');
+      setEditingTx(null);
+      fetchData();
+    } catch {
+      toast.error('Failed to update note');
+    }
+  };
+
   const getTypeBadge = (type: string) => {
     switch (type) {
       case 'in':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold bg-emerald-500/10 text-emerald-400 rounded-full border border-emerald-500/20">
+          <span className="badge in-store gap-1">
             <HiOutlinePlusCircle className="w-3.5 h-3.5" /> Stock In
           </span>
         );
       case 'out':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold bg-red-500/10 text-red-400 rounded-full border border-red-500/20">
+          <span className="badge damaged gap-1">
             <HiOutlineMinusCircle className="w-3.5 h-3.5" /> Stock Out
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold bg-amber-500/10 text-amber-400 rounded-full border border-amber-500/20">
+          <span className="badge borrowed gap-1">
             <HiOutlineAdjustments className="w-3.5 h-3.5" /> Adjustment
           </span>
         );
     }
   };
 
+  const filteredTransactions = transactions.filter((t) => {
+    if (typeFilter !== 'all' && t.type !== typeFilter) return false;
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      const matchItem = t.item?.name?.toLowerCase().includes(q);
+      const matchReason = t.reason?.toLowerCase().includes(q);
+      const matchUser = t.user?.name?.toLowerCase().includes(q);
+      return Boolean(matchItem || matchReason || matchUser);
+    }
+    return true;
+  });
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2">
-            <HiOutlineRefresh className="text-emerald-400" /> Stock Movements & Transactions
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
+            <HiOutlineRefresh className="text-emerald-500" /> Stock Movements &amp; Transactions
           </h1>
-          <p className="text-sm text-slate-400">Record inventory restocks, sales deductions, and stock count adjustments</p>
+          <p className="text-sm text-[var(--text-secondary)]">Record inventory restocks, sales deductions, and stock count adjustments</p>
         </div>
         <button
           onClick={() => setIsModalOpen(true)}
@@ -117,44 +161,80 @@ export default function StockTransactionsPage() {
         </button>
       </div>
 
-      {loading ? (
-        <div className="text-slate-400">Loading stock movements...</div>
-      ) : (
-        <div className="bg-slate-900/60 rounded-xl border border-slate-800 overflow-hidden shadow-xl">
-          <div className="p-4 border-b border-slate-800 flex justify-between items-center">
-            <h3 className="font-semibold text-white">Audit History Log</h3>
-            <span className="text-xs text-slate-400">{transactions.length} Total Records</span>
+      {/* Filters Toolbar */}
+      <div className="toolbar !mb-0">
+        <div className="toolbar-left">
+          <div className="search-wrapper">
+            <HiOutlineSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]" />
+            <input
+              type="text"
+              className="search-input"
+              placeholder="Search item, user, or note..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
           </div>
-          {transactions.length === 0 ? (
-            <div className="p-8 text-center text-slate-400">
-              No stock movements recorded yet. Use "Record Stock Movement" above.
+          <select
+            className="form-select !w-auto !py-2.5 text-sm"
+            value={typeFilter}
+            onChange={(e) => setTypeFilter(e.target.value as 'all' | 'in' | 'out' | 'adjustment')}
+          >
+            <option value="all">All Movement Types</option>
+            <option value="in">Stock In</option>
+            <option value="out">Stock Out</option>
+            <option value="adjustment">Adjustment</option>
+          </select>
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="text-[var(--text-secondary)]">Loading stock movements...</div>
+      ) : (
+        <div className="glass-card overflow-hidden">
+          <div className="p-4 border-b border-[var(--border-color)] flex justify-between items-center">
+            <h3 className="font-semibold text-[var(--text-primary)]">Audit History Log</h3>
+            <span className="text-xs text-[var(--text-secondary)]">{filteredTransactions.length} Records</span>
+          </div>
+          {filteredTransactions.length === 0 ? (
+            <div className="p-8 text-center text-[var(--text-secondary)]">
+              No matching stock movements found.
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm text-slate-300">
-                <thead className="bg-slate-950/80 text-xs uppercase text-slate-400 border-b border-slate-800">
+            <div className="table-container">
+              <table className="data-table">
+                <thead>
                   <tr>
-                    <th className="px-4 py-3">Timestamp</th>
-                    <th className="px-4 py-3">Item</th>
-                    <th className="px-4 py-3">Movement Type</th>
-                    <th className="px-4 py-3">Quantity</th>
-                    <th className="px-4 py-3">User</th>
-                    <th className="px-4 py-3">Reason / Note</th>
+                    <th>Timestamp</th>
+                    <th>Item</th>
+                    <th>Movement Type</th>
+                    <th>Quantity</th>
+                    <th>User</th>
+                    <th>Reason / Note</th>
+                    <th className="text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60">
-                  {transactions.map((t) => (
-                    <tr key={t.id} className="hover:bg-slate-800/40">
-                      <td className="px-4 py-3 whitespace-nowrap text-xs text-slate-400">
+                <tbody>
+                  {filteredTransactions.map((t) => (
+                    <tr key={t.id}>
+                      <td className="whitespace-nowrap text-xs text-[var(--text-secondary)]">
                         {new Date(t.created_at).toLocaleString()}
                       </td>
-                      <td className="px-4 py-3 font-medium text-white">{t.item?.name || `Item #${t.item_id}`}</td>
-                      <td className="px-4 py-3">{getTypeBadge(t.type)}</td>
-                      <td className="px-4 py-3 font-mono font-bold text-white">
+                      <td className="font-medium text-[var(--text-primary)]">{t.item?.name || `Item #${t.item_id}`}</td>
+                      <td>{getTypeBadge(t.type)}</td>
+                      <td className="font-mono font-bold text-[var(--text-primary)]">
                         {t.type === 'in' ? `+${t.quantity}` : t.type === 'out' ? `-${t.quantity}` : `${t.quantity}`}
                       </td>
-                      <td className="px-4 py-3 text-xs text-slate-400">{t.user?.name || 'System Admin'}</td>
-                      <td className="px-4 py-3 text-xs text-slate-400">{t.reason || '—'}</td>
+                      <td className="text-xs text-[var(--text-secondary)]">{t.user?.name || 'System Admin'}</td>
+                      <td className="text-xs text-[var(--text-secondary)]">{t.reason || '—'}</td>
+                      <td className="text-right">
+                        <button
+                          onClick={() => openEditNote(t)}
+                          className="btn btn-secondary btn-sm p-2"
+                          title="Edit Reason / Note"
+                        >
+                          <HiOutlinePencil />
+                        </button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -164,18 +244,19 @@ export default function StockTransactionsPage() {
         </div>
       )}
 
+      {/* Record Stock Movement Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="bg-slate-900 border border-slate-800 w-full max-w-md rounded-2xl p-6 shadow-2xl">
-            <h2 className="text-xl font-bold text-white mb-4">Record Stock Movement</h2>
+        <div className="modal-overlay p-4">
+          <div className="modal w-full max-w-md">
+            <h2 className="text-xl font-bold text-[var(--text-primary)] mb-4">Record Stock Movement</h2>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-slate-400 mb-1">Select Inventory Item</label>
+                <label className="form-label">Select Inventory Item</label>
                 <select
                   required
                   value={formData.item_id}
                   onChange={(e) => setFormData({ ...formData, item_id: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-emerald-500"
+                  className="form-select"
                 >
                   <option value="">-- Choose Item --</option>
                   {items.map((item) => (
@@ -187,15 +268,15 @@ export default function StockTransactionsPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-400 mb-1">Transaction Type</label>
+                <label className="form-label">Transaction Type</label>
                 <div className="grid grid-cols-3 gap-2">
                   <button
                     type="button"
                     onClick={() => setFormData({ ...formData, type: 'in' })}
                     className={`py-2 text-xs font-semibold rounded-lg border transition ${
                       formData.type === 'in'
-                        ? 'bg-emerald-500/20 border-emerald-500 text-emerald-400'
-                        : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                        ? 'bg-emerald-500/20 border-emerald-500 text-emerald-600 dark:text-emerald-400'
+                        : 'border-[var(--border-color)] text-[var(--text-secondary)]'
                     }`}
                   >
                     + Stock In
@@ -205,8 +286,8 @@ export default function StockTransactionsPage() {
                     onClick={() => setFormData({ ...formData, type: 'out' })}
                     className={`py-2 text-xs font-semibold rounded-lg border transition ${
                       formData.type === 'out'
-                        ? 'bg-red-500/20 border-red-500 text-red-400'
-                        : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                        ? 'bg-red-500/20 border-red-500 text-red-600 dark:text-red-400'
+                        : 'border-[var(--border-color)] text-[var(--text-secondary)]'
                     }`}
                   >
                     - Stock Out
@@ -216,8 +297,8 @@ export default function StockTransactionsPage() {
                     onClick={() => setFormData({ ...formData, type: 'adjustment' })}
                     className={`py-2 text-xs font-semibold rounded-lg border transition ${
                       formData.type === 'adjustment'
-                        ? 'bg-amber-500/20 border-amber-500 text-amber-400'
-                        : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                        ? 'bg-amber-500/20 border-amber-500 text-amber-600 dark:text-amber-400'
+                        : 'border-[var(--border-color)] text-[var(--text-secondary)]'
                     }`}
                   >
                     Adjustment
@@ -226,41 +307,73 @@ export default function StockTransactionsPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-400 mb-1">Quantity</label>
+                <label className="form-label">Quantity</label>
                 <input
                   type="number"
                   min="1"
                   required
                   value={formData.quantity}
                   onChange={(e) => setFormData({ ...formData, quantity: parseInt(e.target.value) || 1 })}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-emerald-500"
+                  className="form-input"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-400 mb-1">Reason / Notes</label>
+                <label className="form-label">Reason / Notes</label>
                 <input
                   type="text"
                   value={formData.reason}
                   onChange={(e) => setFormData({ ...formData, reason: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-emerald-500"
+                  className="form-input"
                   placeholder="e.g. Restocked from Apex Tech, Customer Return, Stock count correction"
                 />
               </div>
 
-              <div className="flex justify-end gap-3 pt-2">
+              <div className="modal-actions">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 bg-slate-800 text-slate-300 rounded-lg text-sm font-medium hover:bg-slate-700"
+                  className="btn btn-secondary"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-emerald-500 text-white rounded-lg text-sm font-medium hover:bg-emerald-600"
+                  className="btn btn-primary"
                 >
-                  Submit & Save to DB
+                  Submit &amp; Save to DB
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Note Modal */}
+      {editingTx && (
+        <div className="modal-overlay p-4">
+          <div className="modal w-full max-w-md">
+            <h2 className="text-xl font-bold text-[var(--text-primary)] mb-2">Edit Transaction Note</h2>
+            <p className="text-xs text-[var(--text-secondary)] mb-4">
+              Updating note for <strong>{editingTx.item?.name || `Item #${editingTx.item_id}`}</strong> ({editingTx.type.toUpperCase()} {editingTx.quantity})
+            </p>
+            <form onSubmit={handleUpdateNote} className="space-y-4">
+              <div>
+                <label className="form-label">Reason / Note</label>
+                <input
+                  type="text"
+                  className="form-input"
+                  value={editReason}
+                  onChange={(e) => setEditReason(e.target.value)}
+                  placeholder="Enter updated reason or note..."
+                />
+              </div>
+              <div className="modal-actions">
+                <button type="button" onClick={() => setEditingTx(null)} className="btn btn-secondary">
+                  Cancel
+                </button>
+                <button type="submit" className="btn btn-primary">
+                  Save Note
                 </button>
               </div>
             </form>

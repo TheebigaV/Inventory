@@ -49,13 +49,13 @@ export default function SigninPage() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-gradient-to-br from-slate-100 via-emerald-50/40 to-teal-50/30 text-slate-900 font-sans selection:bg-emerald-500 selection:text-white flex items-center justify-center p-6 sm:p-8 lg:p-12">
-      {/* Background Lighting Accents */}
-      <div className="fixed top-12 left-12 w-96 h-96 bg-emerald-400/20 rounded-full blur-[140px] pointer-events-none"></div>
-      <div className="fixed bottom-12 right-12 w-96 h-96 bg-teal-400/20 rounded-full blur-[140px] pointer-events-none"></div>
+    <div className="min-h-screen w-full bg-gradient-to-br from-slate-50 via-emerald-50/40 to-teal-50/30 dark:from-slate-950 dark:via-slate-900 dark:to-emerald-950/20 text-slate-900 dark:text-slate-100 font-sans selection:bg-emerald-500 selection:text-white flex items-center justify-center p-4 sm:p-8 lg:p-12 transition-colors duration-300">
+      {/* Subtle Background Accents */}
+      <div className="fixed top-12 left-12 w-96 h-96 bg-emerald-400/15 rounded-full blur-[140px] pointer-events-none"></div>
+      <div className="fixed bottom-12 right-12 w-96 h-96 bg-teal-400/15 rounded-full blur-[140px] pointer-events-none"></div>
 
       {/* Main Container Card (Spacious 1:1 Split) */}
-      <div className="w-full max-w-5xl min-h-[660px] bg-white rounded-3xl shadow-2xl shadow-slate-300/70 border border-slate-200/90 grid grid-cols-1 lg:grid-cols-2 overflow-hidden relative z-10">
+      <div className="auth-card-enter w-full max-w-5xl min-h-[640px] bg-white dark:bg-slate-900 rounded-3xl shadow-2xl shadow-slate-200/80 dark:shadow-black/50 border border-slate-200/90 dark:border-slate-800 grid grid-cols-1 lg:grid-cols-2 overflow-hidden relative z-10">
 
         {/* Left Half: Full-bleed 3D Inventory Hero Showcase */}
         <div className="hidden lg:flex relative flex-col justify-between p-12 xl:p-14 text-white bg-slate-950 overflow-hidden">
@@ -108,17 +108,17 @@ export default function SigninPage() {
 
             {/* Feature Cards Grid */}
             <div className="grid grid-cols-2 gap-4 max-w-md">
-              <div className="p-4 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-md">
+              <div className="p-4 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-md transition-colors duration-200 hover:bg-white/15">
                 <div className="flex items-center gap-2 text-emerald-400 font-bold text-xs mb-1.5">
                   <HiOutlineCheckCircle className="text-base shrink-0" /> Automated Reordering
                 </div>
-                <div className="text-xs text-slate-300 leading-relaxed">ML model predicts low-stock items automatically.</div>
+                <div className="text-xs text-slate-200 leading-relaxed">ML model predicts low-stock items automatically.</div>
               </div>
-              <div className="p-4 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-md">
+              <div className="p-4 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-md transition-colors duration-200 hover:bg-white/15">
                 <div className="flex items-center gap-2 text-teal-300 font-bold text-xs mb-1.5">
                   <HiOutlineCheckCircle className="text-base shrink-0" /> Real-time Audit Logs
                 </div>
-                <div className="text-xs text-slate-300 leading-relaxed">Full traceability for borrowings & returns.</div>
+                <div className="text-xs text-slate-200 leading-relaxed">Full traceability for borrowings & returns.</div>
               </div>
             </div>
           </div>
@@ -131,11 +131,11 @@ export default function SigninPage() {
         </div>
 
         {/* Right Half: Spacious & Centered Sign In Form */}
-        <div className="flex flex-col justify-center items-center p-8 sm:p-12 lg:p-16 bg-white w-full">
+        <div className="flex flex-col justify-center items-center p-8 sm:p-12 lg:p-16 bg-white dark:bg-slate-900 w-full">
           <div className="w-full max-w-md">
             
             {/* Mobile Header Brand */}
-            <div className="lg:hidden flex items-center gap-3 mb-8 pb-6 border-b border-slate-100">
+            <div className="lg:hidden flex items-center gap-3 mb-8 pb-6 border-b border-slate-100 dark:border-slate-800">
               <div className="w-11 h-11 relative rounded-xl overflow-hidden shadow-md ring-1 ring-emerald-500/30 shrink-0">
                 <Image
                   src="/logo.png"
@@ -145,17 +145,17 @@ export default function SigninPage() {
                 />
               </div>
               <div>
-                <h1 className="text-2xl font-bold tracking-tight text-slate-900">InvenTrack<span className="text-emerald-500">.</span></h1>
-                <p className="text-xs text-slate-500 tracking-wider uppercase font-medium">Inventory System</p>
+                <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">InvenTrack<span className="text-emerald-500">.</span></h1>
+                <p className="text-xs text-slate-500 dark:text-slate-400 tracking-wider uppercase font-medium">Inventory System</p>
               </div>
             </div>
 
             {/* Form Title & Subtitle */}
             <div className="mb-8">
-              <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-relaxed">
+              <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight">
                 Sign In
               </h2>
-              <p className="text-slate-500 text-sm mt-3 leading-relaxed">
+              <p className="text-slate-500 dark:text-slate-400 text-sm mt-2.5 leading-relaxed">
                 Welcome back! Please enter your details below.
               </p>
             </div>
@@ -173,7 +173,7 @@ export default function SigninPage() {
               
               {/* Email Address */}
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2.5 leading-relaxed">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2 leading-relaxed">
                   Email Address
                 </label>
                 <div className="relative flex items-center">
@@ -196,8 +196,8 @@ export default function SigninPage() {
 
               {/* Password */}
               <div>
-                <div className="flex items-center justify-between mb-2.5">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 leading-relaxed">
+                <div className="flex items-center justify-between mb-2">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 leading-relaxed">
                     Password
                   </label>
                 </div>
@@ -216,7 +216,7 @@ export default function SigninPage() {
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-0 pr-4 flex items-center text-slate-400 hover:text-slate-600 transition-colors"
+                    className="absolute right-3 p-1.5 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 focus:outline-none focus:text-emerald-600 transition-colors"
                     aria-label="Toggle password visibility"
                   >
                     {showPassword ? <HiOutlineEyeOff className="text-xl" /> : <HiOutlineEye className="text-xl" />}
@@ -226,12 +226,12 @@ export default function SigninPage() {
 
               {/* Remember Me */}
               <div className="flex items-center justify-between text-sm py-1">
-                <label className="flex items-center gap-2.5 cursor-pointer text-slate-600 hover:text-slate-900 select-none font-medium leading-relaxed">
+                <label className="flex items-center gap-2.5 cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 select-none font-medium leading-relaxed">
                   <input
                     type="checkbox"
                     checked={rememberMe}
                     onChange={(e) => setRememberMe(e.target.checked)}
-                    className="w-4.5 h-4.5 rounded-md border-slate-300 text-emerald-500 focus:ring-emerald-400 cursor-pointer accent-emerald-500"
+                    className="w-4 h-4 rounded border-slate-300 text-emerald-500 focus:ring-emerald-400 cursor-pointer accent-emerald-600"
                   />
                   Remember me for 30 days
                 </label>
@@ -241,7 +241,7 @@ export default function SigninPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full h-12 bg-slate-900 hover:bg-emerald-600 text-white font-bold px-5 rounded-2xl shadow-xl shadow-slate-900/10 hover:shadow-emerald-500/25 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-sm flex items-center justify-center gap-2.5 group mt-2 leading-relaxed"
+                className="w-full h-12 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold px-5 rounded-2xl shadow-lg shadow-emerald-600/20 hover:shadow-emerald-600/30 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-sm flex items-center justify-center gap-2.5 group mt-1 leading-relaxed"
               >
                 {loading ? (
                   <div className="flex items-center justify-center gap-2.5">

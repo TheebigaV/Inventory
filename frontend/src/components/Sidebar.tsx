@@ -16,6 +16,7 @@ import {
   HiOutlineTruck,
   HiOutlineRefresh,
   HiOutlineChartBar,
+  HiOutlineClipboardList,
 } from 'react-icons/hi';
 
 export default function Sidebar() {
@@ -37,6 +38,7 @@ export default function Sidebar() {
 
   const adminItems = [
     { href: '/users', label: 'User Management', icon: <HiOutlineUsers /> },
+    { href: '/activity-logs', label: 'Activity Logs', icon: <HiOutlineClipboardList /> },
   ];
 
 
@@ -51,7 +53,7 @@ export default function Sidebar() {
           />
         </div>
         <div>
-          <h1 className="text-base font-extrabold tracking-tight text-white leading-tight">InvenTrack<span className="text-emerald-400">.</span></h1>
+          <h1 className="text-base font-extrabold tracking-tight leading-tight">InvenTrack<span className="text-emerald-500">.</span></h1>
           <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>Inventory System</span>
         </div>
       </div>

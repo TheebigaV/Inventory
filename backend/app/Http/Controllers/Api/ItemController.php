@@ -71,7 +71,7 @@ class ItemController extends Controller
             'description' => "Created item: {$item->name} (Code: {$item->code})",
         ]);
 
-        return response()->json($item->load('place.cupboard'), 201);
+        return response()->json($item->load(['place.cupboard', 'category', 'supplier']), 201);
     }
 
     public function show($id)
@@ -87,6 +87,8 @@ class ItemController extends Controller
 
         $request->validate([
             'place_id' => 'required|exists:places,id',
+            'category_id' => 'nullable|exists:categories,id',
+            'supplier_id' => 'nullable|exists:suppliers,id',
             'name' => 'required|string|max:255',
             'code' => 'required|string|max:100|unique:items,code,' . $id,
             'quantity' => 'required|integer|min:0',
@@ -96,7 +98,7 @@ class ItemController extends Controller
             'image' => 'nullable|image|max:2048',
         ]);
 
-        $data = $request->only('place_id', 'name', 'code', 'quantity', 'serial_number', 'description', 'status');
+        $data = $request->only('place_id', 'category_id', 'supplier_id', 'name', 'code', 'quantity', 'serial_number', 'description', 'status');
 
         if ($request->hasFile('image')) {
             // Delete old image
@@ -118,7 +120,7 @@ class ItemController extends Controller
             'description' => "Updated item: {$item->name}",
         ]);
 
-        return response()->json($item->load('place.cupboard'));
+        return response()->json($item->load(['place.cupboard', 'category', 'supplier']));
     }
 
     public function destroy(Request $request, $id)

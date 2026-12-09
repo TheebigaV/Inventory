@@ -52,7 +52,7 @@ export default function ActivityLogsPage() {
   };
 
   if (!isAdmin) {
-    return <div className="p-8 text-center text-gray-400">You do not have access to this page.</div>;
+    return <div className="p-8 text-center text-[var(--text-secondary)]">You do not have access to this page.</div>;
   }
 
   return (
@@ -64,7 +64,7 @@ export default function ActivityLogsPage() {
         </div>
         <div className="w-48">
            <select 
-              className="bg-gray-900 border border-gray-700 text-white rounded-lg block w-full outline-none p-2 text-sm"
+              className="form-select !py-2 text-sm"
               value={filterAction}
               onChange={(e) => setFilterAction(e.target.value)}
             >
@@ -85,32 +85,32 @@ export default function ActivityLogsPage() {
         {loading ? (
           <div className="loading-container"><div className="spinner"></div></div>
         ) : logs.length > 0 ? (
-          <div className="divide-y divide-gray-800/50">
+          <div className="divide-y divide-[var(--border-color)]">
             {logs.map((log) => (
-              <div key={log.id} className="p-4 hover:bg-white/[0.02] transition-colors flex gap-4">
-                <div className="mt-1 bg-gray-900 border border-gray-800 rounded-full w-10 h-10 flex items-center justify-center shrink-0">
+              <div key={log.id} className="p-4 transition-colors flex gap-4">
+                <div className="mt-1 bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-full w-10 h-10 flex items-center justify-center shrink-0">
                   {getIcon(log.action)}
                 </div>
                 <div className="flex-1">
                   <div className="flex justify-between items-start mb-1">
-                    <p className="font-medium text-gray-200">
+                    <p className="font-medium text-[var(--text-primary)]">
                       {log.user?.name}
                     </p>
-                    <time className="text-xs text-gray-500 shrink-0">
+                    <time className="text-xs text-[var(--text-secondary)] shrink-0">
                       {new Date(log.created_at).toLocaleString()}
                     </time>
                   </div>
-                  <p className="text-sm text-gray-400 mb-2">
+                  <p className="text-sm text-[var(--text-secondary)] mb-2">
                     {log.description}
                   </p>
                   
                   {/* Values diff viewer - simplified */}
                   {(log.previous_value || log.new_value) && (
-                    <div className="mt-2 text-xs bg-gray-900/50 rounded p-3 border border-gray-800/80 grid grid-cols-2 gap-4">
+                    <div className="mt-2 text-xs bg-[var(--bg-primary)] rounded p-3 border border-[var(--border-color)] grid grid-cols-2 gap-4">
                       {log.previous_value && (
                          <div>
-                           <span className="text-red-400/80 font-mono block mb-1">Previous</span>
-                           <pre className="text-gray-500 overflow-x-auto">
+                           <span className="text-red-500 font-mono block mb-1">Previous</span>
+                           <pre className="text-[var(--text-secondary)] overflow-x-auto">
                              {typeof log.previous_value === 'string' ? log.previous_value : JSON.stringify(log.previous_value, null, 2)}
                            </pre>
                          </div>

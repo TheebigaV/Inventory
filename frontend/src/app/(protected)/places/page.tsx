@@ -124,13 +124,13 @@ export default function PlacesPage() {
                   </div>
                 )}
               </div>
-              <h3 className="text-lg font-bold text-gray-100 mb-1">{p.name}</h3>
-              <p className="text-sm font-semibold text-indigo-400 mb-2">in {p.cupboard?.name}</p>
-              <p className="text-sm text-gray-400 mb-4 h-10 overflow-hidden">{p.description || 'No description provided.'}</p>
+              <h3 className="text-lg font-bold text-[var(--text-primary)] mb-1">{p.name}</h3>
+              <p className="text-sm font-semibold text-indigo-500 mb-2">in {p.cupboard?.name}</p>
+              <p className="text-sm text-[var(--text-secondary)] mb-4 h-10 overflow-hidden">{p.description || 'No description provided.'}</p>
               
-              <div className="pt-4 border-t border-gray-800/50 flex justify-between items-center text-sm">
-                <span className="text-gray-500">Stored Items:</span>
-                <span className="badge" style={{ background: 'rgba(168, 85, 247, 0.15)', color: '#c084fc' }}>{p.items_count}</span>
+              <div className="pt-4 border-t border-[var(--border-color)] flex justify-between items-center text-sm">
+                <span className="text-[var(--text-secondary)]">Stored Items:</span>
+                <span className="badge missing">{p.items_count}</span>
               </div>
             </div>
           ))
@@ -153,13 +153,13 @@ export default function PlacesPage() {
           <div className="modal">
             <div className="modal-title">
               {editingId ? 'Edit Storage Place' : 'New Storage Place'}
-              <button onClick={() => setIsModalOpen(false)} className="text-gray-500 hover:text-white">✕</button>
+              <button onClick={() => setIsModalOpen(false)} className="text-[var(--text-secondary)] hover:text-[var(--text-primary)]">✕</button>
             </div>
             <form onSubmit={handleSubmit}>
               <div className="form-group">
                 <label className="form-label">Inside Cupboard</label>
                 <select 
-                  className="form-select bg-gray-900 border border-gray-700 text-white rounded-lg block w-full outline-none p-3"
+                  className="form-select"
                   required
                   value={formData.cupboard_id}
                   onChange={e => setFormData({...formData, cupboard_id: e.target.value})}

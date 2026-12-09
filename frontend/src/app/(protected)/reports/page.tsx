@@ -206,15 +206,15 @@ export default function ReportsPage() {
           {summary?.sales_trend && summary.sales_trend.length > 0 ? (
             <div className="flex items-end gap-2 h-44 pt-4">
               {summary.sales_trend.map((d) => {
-                const heightPct = Math.max(8, Math.round((Number(d.units) / maxTrendUnits) * 100));
+                const barHeightPx = Math.max(10, Math.round((Number(d.units) / maxTrendUnits) * 120));
                 return (
-                  <div key={d.date} className="flex-1 flex flex-col items-center gap-1">
+                  <div key={d.date} className="flex-1 h-full flex flex-col justify-end items-center gap-1 group">
                     <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                       {d.units}
                     </span>
                     <div
-                      className="w-full bg-violet-500 hover:bg-violet-600 rounded-t-md transition-all"
-                      style={{ height: `${heightPct}%` }}
+                      className="w-full max-w-[48px] bg-violet-500 hover:bg-violet-600 rounded-t-md transition-all duration-300"
+                      style={{ height: `${barHeightPx}px` }}
                       title={`${d.date}: ${d.units} units`}
                     />
                     <span className="text-[10px] text-slate-500 truncate max-w-full">

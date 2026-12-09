@@ -95,7 +95,7 @@ export default function SignupPage() {
       <div className="fixed bottom-12 left-12 w-96 h-96 bg-teal-400/20 rounded-full blur-[140px] pointer-events-none"></div>
 
       {/* Main Container Card (Spacious 1:1 Split) */}
-      <div className="w-full max-w-5xl min-h-[680px] bg-white rounded-3xl shadow-2xl shadow-slate-300/70 border border-slate-200/90 grid grid-cols-1 lg:grid-cols-2 overflow-hidden relative z-10">
+      <div className="auth-card-enter w-full max-w-5xl min-h-[680px] bg-white rounded-3xl shadow-2xl shadow-slate-300/70 border border-slate-200/90 grid grid-cols-1 lg:grid-cols-2 overflow-hidden relative z-10">
 
         {/* Left Half: Spacious Sign Up Form */}
         <div className="flex flex-col justify-center items-center p-8 sm:p-12 lg:p-16 bg-white w-full">
