@@ -17,6 +17,7 @@ import {
   HiOutlineRefresh,
   HiOutlineChartBar,
   HiOutlineClipboardList,
+  HiOutlineGlobe,
 } from 'react-icons/hi';
 
 export default function Sidebar() {
@@ -26,6 +27,7 @@ export default function Sidebar() {
   const navItems = [
     { href: '/dashboard', label: 'Dashboard', icon: <HiOutlineViewGrid /> },
     { href: '/ai-forecast', label: 'AI Demand Forecast', icon: <HiOutlineSparkles /> },
+    { href: '/warehouse-sim', label: 'Warehouse Simulation', icon: <HiOutlineGlobe /> },
     { href: '/items', label: 'Inventory Items', icon: <HiOutlineCollection /> },
     { href: '/categories', label: 'Categories', icon: <HiOutlineTag /> },
     { href: '/suppliers', label: 'Suppliers', icon: <HiOutlineTruck /> },

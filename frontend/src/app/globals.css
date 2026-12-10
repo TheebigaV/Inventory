@@ -231,6 +231,35 @@
   transform: scale(1.08) rotate(-3deg);
 }
 
+@keyframes simDashFlow {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+.sim-flow-path {
+  stroke-dasharray: 8 6;
+  animation: simDashFlow 1.1s linear infinite;
+}
+
+.sim-flow-path-fast {
+  stroke-dasharray: 8 6;
+  animation: simDashFlow 0.55s linear infinite;
+}
+
+@keyframes simRipple {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(239, 68, 68, 0);
+  }
+}
+
+.sim-disrupted-node {
+  animation: simRipple 1.6s ease-in-out infinite;
+}
+
 * {
   box-sizing: border-box;
 }
