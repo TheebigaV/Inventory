@@ -79,7 +79,6 @@ export default function WarehouseSimPage() {
   const [simQuantities, setSimQuantities] = useState<Record<number, number>>({});
   const [inboundCount, setInboundCount] = useState(0);
   const [outboundCount, setOutboundCount] = useState(0);
-  const [flowEvents, setFlowEvents] = useState<Array<{ id: number; text: string; type: 'in' | 'out' }>>([]);
 
   // 2. Supply Chain Ripple Graph State
   const [disruptedSupplierId, setDisruptedSupplierId] = useState<number | null>(null);
@@ -139,7 +138,6 @@ export default function WarehouseSimPage() {
     setSimHour(0);
     setInboundCount(0);
     setOutboundCount(0);
-    setFlowEvents([]);
     if (nextScenario) setScenario(nextScenario);
     setPlaying(true);
   };
@@ -155,7 +153,6 @@ export default function WarehouseSimPage() {
         const next = { ...prev };
         let tickIn = 0;
         let tickOut = 0;
-        const tickEvents: Array<{ id: number; text: string; type: 'in' | 'out' }> = [];
 
         items.forEach((item, idx) => {
           const current = next[item.id] ?? item.quantity;
@@ -165,11 +162,7 @@ export default function WarehouseSimPage() {
             // Heavy outbound surge with NO auto-restock -> triggers amber/red shelf bottlenecks
             const outStep = ((idx + simHour) % 2 === 0) ? Math.max(1, Math.ceil(baseDaily * 1.4)) : 1;
             const updated = Math.max(0, current - outStep);
-            const moved = current - updated;
-            tickOut += moved;
-            if (moved > 0 && tickEvents.length < 2) {
-              tickEvents.push({ id: Date.now() + idx, text: `-${moved} ${item.name} dispatched`, type: 'out' });
-            }
+            tickOut += current - updated;
             next[item.id] = updated;
           } else if (scenario === 'restock') {
             // Inbound restock wave -> replenishes low items rapidly
@@ -178,25 +171,17 @@ export default function WarehouseSimPage() {
               const restockQty = 12;
               updated += restockQty;
               tickIn += restockQty;
-              if (tickEvents.length < 2) {
-                tickEvents.push({ id: Date.now() + idx, text: `+${restockQty} ${item.name} restocked`, type: 'in' });
-              }
             }
             next[item.id] = updated;
           } else {
             // Normal day: balanced steady flow
             const outStep = ((idx + simHour) % 3 === 0) ? Math.max(1, Math.round(baseDaily * 0.5)) : 0;
             let updated = Math.max(0, current - outStep);
-            const movedOut = current - updated;
-            tickOut += movedOut;
-            if (movedOut > 0 && tickEvents.length < 2) {
-              tickEvents.push({ id: Date.now() + idx, text: `-${movedOut} ${item.name} sold`, type: 'out' });
-            }
+            tickOut += current - updated;
             if (updated <= 2) {
               const normalIn = 6;
               updated += normalIn;
               tickIn += normalIn;
-              tickEvents.push({ id: Date.now() + idx + 99, text: `+${normalIn} ${item.name} received`, type: 'in' });
             }
             next[item.id] = updated;
           }
@@ -204,9 +189,6 @@ export default function WarehouseSimPage() {
 
         setInboundCount((c) => c + tickIn);
         setOutboundCount((c) => c + tickOut);
-        if (tickEvents.length > 0) {
-          setFlowEvents((prevEvents) => [...tickEvents, ...prevEvents].slice(0, 4));
-        }
         return next;
       });
     }, 850);
@@ -387,21 +369,7 @@ export default function WarehouseSimPage() {
           </div>
 
           {/* 2D Animated Floor Plan */}
-          <div className="glass-card p-6 overflow-hidden space-y-5">
-            {/* 24-Hour Timeline Bar */}
-            <div className="space-y-1.5">
-              <div className="flex justify-between text-[11px] font-semibold text-[var(--text-secondary)]">
-                <span>24-Hour Warehouse Cycle</span>
-                <span>Hour {simHour} of 24</span>
-              </div>
-              <div className="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-teal-400 to-amber-400 transition-all duration-500"
-                  style={{ width: `${Math.round((simHour / 24) * 100)}%` }}
-                />
-              </div>
-            </div>
-
+          <div className="glass-card p-6 overflow-hidden">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
               {/* Left Zone: Receiving Dock (Inbound) */}
               <div className={`lg:col-span-3 rounded-2xl border-2 border-emerald-500/40 bg-emerald-500/5 p-5 text-center space-y-3 relative transition-all duration-300 ${playing ? 'sim-glow-emerald' : ''}`}>
@@ -418,21 +386,37 @@ export default function WarehouseSimPage() {
                 </div>
               </div>
 
-              {/* Conveyor Belt 1: Inbound -> Warehouse */}
-              <div className="hidden lg:flex lg:col-span-1 flex-col items-center justify-center relative h-16">
-                <div className="w-full h-8 rounded-full bg-emerald-500/10 border border-emerald-500/30 relative overflow-hidden flex items-center px-2">
-                  {playing && (
-                    <>
-                      <div className="sim-crate-1 absolute w-5 h-5 rounded-md bg-emerald-500 text-white text-[9px] font-bold flex items-center justify-center shadow">
-                        +IN
-                      </div>
-                      <div className="sim-crate-2 absolute w-5 h-5 rounded-md bg-teal-500 text-white text-[9px] font-bold flex items-center justify-center shadow">
-                        +IN
-                      </div>
-                    </>
-                  )}
-                </div>
-                <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 mt-1">Inbound Belt</span>
+              {/* Animated SVG Connector: Inbound -> Warehouse (with flowing cargo particles) */}
+              <div className="hidden lg:flex lg:col-span-1 items-center justify-center">
+                <svg viewBox="0 0 96 44" className="w-full h-11 overflow-visible">
+                  <path
+                    id="inboundPath"
+                    d="M 4 22 L 84 22"
+                    fill="none"
+                    stroke="rgba(16, 185, 129, 0.25)"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d="M 4 22 L 84 22"
+                    fill="none"
+                    stroke="#10b981"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    className={playing ? (scenario === 'restock' ? 'sim-flow-path-fast' : 'sim-flow-path') : ''}
+                  />
+                  {playing && [0, 0.45, 0.9].map((delay, i) => (
+                    <circle key={i} r="4" fill="#34d399" stroke="#059669" strokeWidth="1.5">
+                      <animateMotion
+                        dur={scenario === 'restock' ? '0.9s' : '1.4s'}
+                        begin={`${delay}s`}
+                        repeatCount="indefinite"
+                        path="M 4 22 L 84 22"
+                      />
+                    </circle>
+                  ))}
+                  <polygon points="80,15 92,22 80,29" fill="#10b981" />
+                </svg>
               </div>
 
               {/* Center Zone: Real Cupboards & Shelf Heat-Map */}
@@ -512,21 +496,36 @@ export default function WarehouseSimPage() {
                 </div>
               </div>
 
-              {/* Conveyor Belt 2: Warehouse -> Dispatch/Borrowing */}
-              <div className="hidden lg:flex lg:col-span-1 flex-col items-center justify-center relative h-16">
-                <div className="w-full h-8 rounded-full bg-amber-500/10 border border-amber-500/30 relative overflow-hidden flex items-center px-2">
-                  {playing && (
-                    <>
-                      <div className="sim-crate-1 absolute w-5 h-5 rounded-md bg-amber-500 text-white text-[9px] font-bold flex items-center justify-center shadow">
-                        OUT
-                      </div>
-                      <div className="sim-crate-2 absolute w-5 h-5 rounded-md bg-orange-500 text-white text-[9px] font-bold flex items-center justify-center shadow">
-                        OUT
-                      </div>
-                    </>
-                  )}
-                </div>
-                <span className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 mt-1">Dispatch Belt</span>
+              {/* Animated SVG Connector: Warehouse -> Dispatch/Borrowing (with flowing cargo particles) */}
+              <div className="hidden lg:flex lg:col-span-1 items-center justify-center">
+                <svg viewBox="0 0 96 44" className="w-full h-11 overflow-visible">
+                  <path
+                    d="M 4 22 L 84 22"
+                    fill="none"
+                    stroke="rgba(245, 158, 11, 0.25)"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d="M 4 22 L 84 22"
+                    fill="none"
+                    stroke="#f59e0b"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    className={playing ? (scenario === 'festive' ? 'sim-flow-path-fast' : 'sim-flow-path') : ''}
+                  />
+                  {playing && [0, 0.45, 0.9].map((delay, i) => (
+                    <circle key={i} r="4" fill="#fbbf24" stroke="#d97706" strokeWidth="1.5">
+                      <animateMotion
+                        dur={scenario === 'festive' ? '0.85s' : '1.4s'}
+                        begin={`${delay}s`}
+                        repeatCount="indefinite"
+                        path="M 4 22 L 84 22"
+                      />
+                    </circle>
+                  ))}
+                  <polygon points="80,15 92,22 80,29" fill="#f59e0b" />
+                </svg>
               </div>
 
               {/* Right Zone: Dispatch & Borrowing Bay (Outbound) */}
@@ -544,27 +543,6 @@ export default function WarehouseSimPage() {
                 </div>
               </div>
             </div>
-
-            {/* Live Movement Event Ticker */}
-            {flowEvents.length > 0 && (
-              <div className="pt-3 border-t border-[var(--border-color)] flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] mr-1">
-                  Live Flow Feed:
-                </span>
-                {flowEvents.map((ev) => (
-                  <span
-                    key={ev.id}
-                    className={`sim-ticker-item px-2.5 py-1 rounded-full text-[11px] font-semibold ${
-                      ev.type === 'in'
-                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                        : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                    }`}
-                  >
-                    {ev.text}
-                  </span>
-                ))}
-              </div>
-            )}
           </div>
         </div>
       ) : (
