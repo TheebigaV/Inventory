@@ -260,6 +260,45 @@
   animation: simRipple 1.6s ease-in-out infinite;
 }
 
+@keyframes simFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.sim-float-active {
+  animation: simFloat 2.2s ease-in-out infinite;
+}
+
+@keyframes simGlowEmerald {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.22);
+  }
+  50% {
+    box-shadow: 0 0 22px 2px rgba(16, 185, 129, 0.28);
+  }
+}
+
+@keyframes simGlowAmber {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.22);
+  }
+  50% {
+    box-shadow: 0 0 22px 2px rgba(245, 158, 11, 0.28);
+  }
+}
+
+.sim-glow-emerald {
+  animation: simGlowEmerald 2.2s ease-in-out infinite;
+}
+
+.sim-glow-amber {
+  animation: simGlowAmber 2.2s ease-in-out infinite;
+}
+
 * {
   box-sizing: border-box;
 }

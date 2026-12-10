@@ -372,8 +372,8 @@ export default function WarehouseSimPage() {
           <div className="glass-card p-6 overflow-hidden">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
               {/* Left Zone: Receiving Dock (Inbound) */}
-              <div className="lg:col-span-3 rounded-2xl border-2 border-emerald-500/35 bg-emerald-500/5 p-5 text-center space-y-3 relative">
-                <div className="w-12 h-12 mx-auto rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-2xl">
+              <div className={`lg:col-span-3 rounded-2xl border-2 border-emerald-500/40 bg-emerald-500/5 p-5 text-center space-y-3 relative transition-all duration-300 ${playing ? 'sim-glow-emerald' : ''}`}>
+                <div className={`w-12 h-12 mx-auto rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-2xl ${playing ? 'sim-float-active' : ''}`}>
                   <HiOutlineTruck />
                 </div>
                 <div>
@@ -386,19 +386,36 @@ export default function WarehouseSimPage() {
                 </div>
               </div>
 
-              {/* Animated SVG Connector: Inbound -> Warehouse */}
+              {/* Animated SVG Connector: Inbound -> Warehouse (with flowing cargo particles) */}
               <div className="hidden lg:flex lg:col-span-1 items-center justify-center">
-                <svg viewBox="0 0 80 40" className="w-full h-10">
-                  <line
-                    x1="4"
-                    y1="20"
-                    x2="76"
-                    y2="20"
+                <svg viewBox="0 0 96 44" className="w-full h-11 overflow-visible">
+                  <path
+                    id="inboundPath"
+                    d="M 4 22 L 84 22"
+                    fill="none"
+                    stroke="rgba(16, 185, 129, 0.25)"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d="M 4 22 L 84 22"
+                    fill="none"
                     stroke="#10b981"
-                    strokeWidth="3"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
                     className={playing ? (scenario === 'restock' ? 'sim-flow-path-fast' : 'sim-flow-path') : ''}
                   />
-                  <polygon points="70,14 79,20 70,26" fill="#10b981" />
+                  {playing && [0, 0.45, 0.9].map((delay, i) => (
+                    <circle key={i} r="4" fill="#34d399" stroke="#059669" strokeWidth="1.5">
+                      <animateMotion
+                        dur={scenario === 'restock' ? '0.9s' : '1.4s'}
+                        begin={`${delay}s`}
+                        repeatCount="indefinite"
+                        path="M 4 22 L 84 22"
+                      />
+                    </circle>
+                  ))}
+                  <polygon points="80,15 92,22 80,29" fill="#10b981" />
                 </svg>
               </div>
 
@@ -479,25 +496,41 @@ export default function WarehouseSimPage() {
                 </div>
               </div>
 
-              {/* Animated SVG Connector: Warehouse -> Dispatch/Borrowing */}
+              {/* Animated SVG Connector: Warehouse -> Dispatch/Borrowing (with flowing cargo particles) */}
               <div className="hidden lg:flex lg:col-span-1 items-center justify-center">
-                <svg viewBox="0 0 80 40" className="w-full h-10">
-                  <line
-                    x1="4"
-                    y1="20"
-                    x2="76"
-                    y2="20"
+                <svg viewBox="0 0 96 44" className="w-full h-11 overflow-visible">
+                  <path
+                    d="M 4 22 L 84 22"
+                    fill="none"
+                    stroke="rgba(245, 158, 11, 0.25)"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d="M 4 22 L 84 22"
+                    fill="none"
                     stroke="#f59e0b"
-                    strokeWidth="3"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
                     className={playing ? (scenario === 'festive' ? 'sim-flow-path-fast' : 'sim-flow-path') : ''}
                   />
-                  <polygon points="70,14 79,20 70,26" fill="#f59e0b" />
+                  {playing && [0, 0.45, 0.9].map((delay, i) => (
+                    <circle key={i} r="4" fill="#fbbf24" stroke="#d97706" strokeWidth="1.5">
+                      <animateMotion
+                        dur={scenario === 'festive' ? '0.85s' : '1.4s'}
+                        begin={`${delay}s`}
+                        repeatCount="indefinite"
+                        path="M 4 22 L 84 22"
+                      />
+                    </circle>
+                  ))}
+                  <polygon points="80,15 92,22 80,29" fill="#f59e0b" />
                 </svg>
               </div>
 
               {/* Right Zone: Dispatch & Borrowing Bay (Outbound) */}
-              <div className="lg:col-span-3 rounded-2xl border-2 border-amber-500/35 bg-amber-500/5 p-5 text-center space-y-3">
-                <div className="w-12 h-12 mx-auto rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center text-2xl">
+              <div className={`lg:col-span-3 rounded-2xl border-2 border-amber-500/40 bg-amber-500/5 p-5 text-center space-y-3 transition-all duration-300 ${playing ? 'sim-glow-amber' : ''}`}>
+                <div className={`w-12 h-12 mx-auto rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center text-2xl ${playing ? 'sim-float-active' : ''}`}>
                   <HiOutlineSwitchHorizontal />
                 </div>
                 <div>
