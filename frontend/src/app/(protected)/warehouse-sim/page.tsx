@@ -129,7 +129,7 @@ export default function WarehouseSimPage() {
     return map;
   }, [forecasts]);
 
-  const resetFlowSim = () => {
+  const resetFlowSim = (nextScenario?: SimScenario) => {
     const resetQty: Record<number, number> = {};
     items.forEach((i) => {
       resetQty[i.id] = i.quantity;
@@ -138,6 +138,8 @@ export default function WarehouseSimPage() {
     setSimHour(0);
     setInboundCount(0);
     setOutboundCount(0);
+    if (nextScenario) setScenario(nextScenario);
+    setPlaying(true);
   };
 
   // Simulation Tick Loop (every 950ms when playing)
@@ -154,39 +156,45 @@ export default function WarehouseSimPage() {
 
         items.forEach((item, idx) => {
           const current = next[item.id] ?? item.quantity;
-          const baseDaily = demandMap[item.id] ?? 1;
-          const mult = scenario === 'festive' ? 1.8 : scenario === 'restock' ? 0.8 : 1.0;
+          const baseDaily = Math.max(1, demandMap[item.id] ?? 1);
 
-          // Simulated hourly outbound movement
-          const outStep = ((idx + Math.floor(Math.random() * 3)) % 3 === 0)
-            ? Math.max(0, Math.round((baseDaily * mult) / 6))
-            : 0;
-
-          let updated = Math.max(0, current - outStep);
-          tickOut += current - updated;
-
-          // Simulated inbound restock wave
-          if (scenario === 'restock' && updated <= 12) {
-            const restockQty = 15;
-            updated += restockQty;
-            tickIn += restockQty;
-          } else if (scenario !== 'restock' && updated <= 2 && Math.random() > 0.72) {
-            const emergencyIn = 10;
-            updated += emergencyIn;
-            tickIn += emergencyIn;
+          if (scenario === 'festive') {
+            // Heavy outbound surge with NO auto-restock -> triggers amber/red shelf bottlenecks
+            const outStep = ((idx + simHour) % 2 === 0) ? Math.max(1, Math.ceil(baseDaily * 1.4)) : 1;
+            const updated = Math.max(0, current - outStep);
+            tickOut += current - updated;
+            next[item.id] = updated;
+          } else if (scenario === 'restock') {
+            // Inbound restock wave -> replenishes low items rapidly
+            let updated = current;
+            if (updated < 40) {
+              const restockQty = 12;
+              updated += restockQty;
+              tickIn += restockQty;
+            }
+            next[item.id] = updated;
+          } else {
+            // Normal day: balanced steady flow
+            const outStep = ((idx + simHour) % 3 === 0) ? Math.max(1, Math.round(baseDaily * 0.5)) : 0;
+            let updated = Math.max(0, current - outStep);
+            tickOut += current - updated;
+            if (updated <= 2) {
+              const normalIn = 6;
+              updated += normalIn;
+              tickIn += normalIn;
+            }
+            next[item.id] = updated;
           }
-
-          next[item.id] = updated;
         });
 
         setInboundCount((c) => c + tickIn);
         setOutboundCount((c) => c + tickOut);
         return next;
       });
-    }, 950);
+    }, 850);
 
     return () => clearInterval(timer);
-  }, [playing, activeTab, scenario, items, demandMap]);
+  }, [playing, activeTab, scenario, items, demandMap, simHour]);
 
   // Compute shelf heat-map metrics
   const shelfSnapshots = useMemo(() => {
@@ -328,13 +336,13 @@ export default function WarehouseSimPage() {
               >
                 {playing ? <><HiOutlinePause className="w-4 h-4" /> Pause</> : <><HiOutlinePlay className="w-4 h-4" /> Play Flow</>}
               </button>
-              <button type="button" onClick={resetFlowSim} className="btn btn-secondary btn-sm">
+              <button type="button" onClick={() => resetFlowSim()} className="btn btn-secondary btn-sm">
                 <HiOutlineRefresh className="w-4 h-4" /> Reset
               </button>
 
               <select
                 value={scenario}
-                onChange={(e) => setScenario(e.target.value as SimScenario)}
+                onChange={(e) => resetFlowSim(e.target.value as SimScenario)}
                 className="form-select !w-auto !py-1.5 text-xs font-semibold"
               >
                 <option value="normal">Scenario: Normal Day (1.0x)</option>
@@ -444,18 +452,26 @@ export default function WarehouseSimPage() {
                             style={{ width: `${Math.max(4, pct)}%` }}
                           />
                         </div>
-                        <div className="flex flex-wrap gap-1">
-                          {(snap.place.items || []).slice(0, 4).map((it) => {
-                            const qty = simQuantities[it.id] ?? it.quantity;
-                            return (
-                              <span
-                                key={it.id}
-                                className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-[var(--bg-secondary)] border border-[var(--border-color)] text-[var(--text-secondary)]"
-                              >
-                                {it.name}: <strong className="text-[var(--text-primary)]">{qty}</strong>
-                              </span>
-                            );
-                          })}
+                        <div className="flex flex-wrap gap-1.5">
+                          {[...(snap.place.items || [])]
+                            .sort((a, b) => (simQuantities[a.id] ?? a.quantity) - (simQuantities[b.id] ?? b.quantity))
+                            .map((it) => {
+                              const qty = simQuantities[it.id] ?? it.quantity;
+                              const chipColor =
+                                qty === 0
+                                  ? 'bg-red-500/20 border-red-500/40 text-red-600 dark:text-red-300'
+                                  : qty <= 6
+                                  ? 'bg-amber-500/20 border-amber-500/40 text-amber-700 dark:text-amber-300'
+                                  : 'bg-[var(--bg-secondary)] border-[var(--border-color)] text-[var(--text-secondary)]';
+                              return (
+                                <span
+                                  key={it.id}
+                                  className={`px-1.5 py-0.5 rounded text-[10px] font-medium border transition-colors ${chipColor}`}
+                                >
+                                  {it.name}: <strong className="text-[var(--text-primary)]">{qty}</strong>
+                                </span>
+                              );
+                            })}
                         </div>
                       </div>
                     );
